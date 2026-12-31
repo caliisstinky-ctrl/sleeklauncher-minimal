@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-export JAVA_HOME="${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")}"
+export JAVA_HOME="$HOME/workspace/jdk/current"
 export PATH="$JAVA_HOME/bin:$PATH"
-SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+SDK="$HOME/workspace/android-sdk"
 BT="$SDK/build-tools/34.0.0"
 JAR="$SDK/platforms/android-34/android.jar"
 OUT=build
@@ -22,9 +22,9 @@ if [ ! -f debug.keystore ]; then
     -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
     -dname "CN=Android Debug,O=Cali,C=US"
 fi
-mkdir -p "build"
+mkdir -p "$HOME/workspace/your_files"
 "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android \
-  --out "build/sleek-launcher-minimal-v7.3.1.apk" "$OUT/aligned.apk"
-"$BT/apksigner" verify --verbose "build/sleek-launcher-minimal-v7.3.1.apk"
-"$BT/aapt2" dump badging "build/sleek-launcher-minimal-v7.3.1.apk" | head -8
-ls -l "build/sleek-launcher-minimal-v7.3.1.apk"
+  --out "$HOME/workspace/your_files/sleek-launcher-minimal-v8.0.0.apk" "$OUT/aligned.apk"
+"$BT/apksigner" verify --verbose "$HOME/workspace/your_files/sleek-launcher-minimal-v8.0.0.apk"
+"$BT/aapt2" dump badging "$HOME/workspace/your_files/sleek-launcher-minimal-v8.0.0.apk" | head -8
+ls -l "$HOME/workspace/your_files/sleek-launcher-minimal-v8.0.0.apk"

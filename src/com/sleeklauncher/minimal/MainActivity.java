@@ -1,7 +1,7 @@
 package com.sleeklauncher.minimal;
 import android.app.*;import android.content.*;import android.content.pm.LauncherApps;import android.content.pm.ShortcutInfo;import android.content.pm.*;import android.graphics.*;import android.graphics.drawable.*;import android.os.*;import android.text.*;import android.view.*;import android.view.inputmethod.InputMethodManager;import android.widget.*;
 import java.util.*;import java.text.SimpleDateFormat;
-// Sleek Launcher Minimal v7.3.1 — original code. Calm structure Cali
+// Sleek Launcher Minimal v8.0.0 — original code. Calm structure Cali
 // pointed at, refined to Sleek taste: Phantom Violet AMOLED, violet glass
 // hairlines, pink micro-dot, serif+mono lowercase, huge clock, phone-frame list.
 public class MainActivity extends Activity{
@@ -9,7 +9,7 @@ public class MainActivity extends Activity{
  List<App> apps=new ArrayList<>();SharedPreferences sp;String screen="home",tab="look",cat="all",query="";
  long lastMenuAt=0;int settingsScrollY=0;Handler clockH=new Handler(Looper.getMainLooper());
  Runnable clockTick=()->{if(screen.equals("home"))showHome();};
- int W=0xFFFFFFFF,DIM=0xFFB8AED6,FAINT=0xFF7A6FA3,LINE=0xFF3B2A5E,CARD=0xFF0E0819,VIOLET=0xFF8B5CF6,DEEP=0xFF4C1D95,PINK=0xFFFF4FA3,GLASS=0x1F8B5CF6;
+ int W=0xFFFFFFFF,DIM=0xFFCDBFF2,FAINT=0xFF9A8AC7,LINE=0xFF4A3578,CARD=0xFF120A24,VIOLET=0xFFA855F7,DEEP=0xFF6D28D9,PINK=0xFFFF4FA3,GLASS=0x261A0B26;Typeface POP;
  protected void onCreate(Bundle b){super.onCreate(b);sp=getSharedPreferences("sleek2",0);
   if(!sp.getBoolean("v7nuage",false))sp.edit().putBoolean("v7nuage",true).putBoolean("onboarded",true)
    .putString("mode","nuage").putBoolean("icons",false).putBoolean("frosted",false).putBoolean("showwidgets",false)
@@ -24,6 +24,8 @@ public class MainActivity extends Activity{
    .putBoolean("favicons",sp.getBoolean("favicons",false))
    .putString("homestyle",sp.getString("homestyle","frame"))
    .putString("drawerstyle",sp.getString("drawerstyle","list")).apply();
+  if(!sp.getBoolean("v80fire",false))sp.edit().putBoolean("v80fire",true).putBoolean("dock",true).putBoolean("glance",true).putBoolean("searchpill",true).apply();
+  try{POP=Typeface.createFromAsset(getAssets(),"fonts/poppins_regular.ttf");}catch(Exception e){POP=Typeface.SANS_SERIF;}
   loadApps();showHome();}
  void loadApps(){apps.clear();PackageManager pm=getPackageManager();Intent in=new Intent(Intent.ACTION_MAIN);in.addCategory(Intent.CATEGORY_LAUNCHER);
   for(ResolveInfo r:pm.queryIntentActivities(in,0)){if(r.activityInfo.packageName.equals(getPackageName()))continue;
@@ -40,19 +42,21 @@ public class MainActivity extends Activity{
  String elS(String id,String k,String def){return sp.getString("el_"+id+"_"+k,def);}
  int elColor(String id,int def){return sp.getInt("el_"+id+"_color",def);}
  Typeface elFont(String id,String def){String f=elS(id,"font",def);
-  return f.equals("mono")?Typeface.MONOSPACE:f.equals("sans")?Typeface.SANS_SERIF:Typeface.create("serif",Typeface.NORMAL);}
+  return POP!=null?POP:Typeface.SANS_SERIF;}
  void applyEl(TextView t,String id,int baseSize,int defColor,String defFont){
   t.setTextSize(Math.max(8,baseSize+elI(id,"size",0)));t.setTextColor(elColor(id,defColor));
   t.setTypeface(elFont(id,defFont));t.setAlpha(elI(id,"opacity",100)/100f);}
  LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
  LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
  TextView serif(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);
-  t.setTypeface(Typeface.create(sp.getString("clockfont","serif"),Typeface.NORMAL));t.setIncludeFontPadding(false);return t;}
+  t.setTypeface(POP);t.setIncludeFontPadding(false);return t;}
  TextView mono(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);
-  t.setTypeface(Typeface.MONOSPACE);t.setIncludeFontPadding(false);return t;}
- TextView sans(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setIncludeFontPadding(false);return t;}
+  t.setTypeface(POP);t.setIncludeFontPadding(false);return t;}
+ TextView sans(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setTypeface(POP);t.setIncludeFontPadding(false);return t;}
  View hair(int color){View v=new View(this);v.setBackgroundColor(color);v.setLayoutParams(new LinearLayout.LayoutParams(-1,Math.max(1,dp(1))));return v;}
  GradientDrawable outline(int fill,int stroke,int radius){GradientDrawable g=new GradientDrawable();g.setColor(fill);g.setCornerRadius(dp(radius));g.setStroke(Math.max(1,dp(1)),stroke);return g;}
+ GradientDrawable glass(int radius){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xE61A0B26,0xE60D0618});g.setCornerRadius(dp(radius));g.setStroke(Math.max(1,dp(1)),LINE);return g;}
+ GradientDrawable gradPill(){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{PINK,VIOLET,DEEP});g.setCornerRadius(dp(28));return g;}
  void setRoot(View v){FrameLayout root=new FrameLayout(this);
   GradientDrawable gbg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
    new int[]{Color.BLACK,Color.BLACK,0xFF120826});root.setBackground(gbg);root.addView(v,new FrameLayout.LayoutParams(-1,-1));
@@ -126,6 +130,21 @@ public class MainActivity extends Activity{
   else if(sp.getBoolean("widget_applist",true))l.addView(phoneFrame());
   else{TextView all=mono("all apps  ›",15,DIM);all.setGravity(Gravity.CENTER);all.setPadding(0,dp(16),0,dp(16));
    all.setOnClickListener(v->showDrawer());l.addView(all);}
+  if(sp.getBoolean("glance",true)){LinearLayout g=row();g.setBackground(glass(24));g.setPadding(dp(18),dp(14),dp(18),dp(14));
+   LinearLayout.LayoutParams gl=new LinearLayout.LayoutParams(-1,-2);gl.topMargin=dp(14);g.setLayoutParams(gl);
+   TextView gt=sans("✦  "+batteryPct()+"%  ·  "+apps.size()+" apps",13,DIM);g.addView(gt,new LinearLayout.LayoutParams(0,-2,1f));
+   TextView gs=sans("sleek",13,PINK);g.addView(gs);g.setOnClickListener(v->showDrawer());l.addView(g);}
+  if(sp.getBoolean("searchpill",true)){TextView pill=sans("⌕   Search apps",14,DIM);pill.setBackground(glass(28));pill.setPadding(dp(20),dp(14),dp(20),dp(14));
+   LinearLayout.LayoutParams pl=new LinearLayout.LayoutParams(-1,-2);pl.topMargin=dp(12);pill.setLayoutParams(pl);
+   pill.setOnClickListener(v->showDrawer());l.addView(pill);}
+  if(sp.getBoolean("dock",true)){LinearLayout dock=row();dock.setGravity(Gravity.CENTER);dock.setBackground(glass(32));dock.setPadding(dp(10),dp(10),dp(10),dp(10));
+   LinearLayout.LayoutParams dl=new LinearLayout.LayoutParams(-1,-2);dl.topMargin=dp(14);dock.setLayoutParams(dl);
+   String[][] di={{"⌂","home"},{"▦","apps"},{"⌕","search"},{"⚙","settings"}};
+   for(String[] d:di){TextView b=sans(d[0],20,d[1].equals("apps")?PINK:W);b.setGravity(Gravity.CENTER);b.setPadding(0,dp(6),0,dp(6));
+    if(d[1].equals("apps"))b.setBackground(gradPill());
+    b.setOnClickListener(v->{if(d[1].equals("settings"))showSettings("look");else if(d[1].equals("home"))showHome();else showDrawer();});
+    dock.addView(b,new LinearLayout.LayoutParams(0,-2,1f));}
+   l.addView(dock);}
   wrap.addView(l,new FrameLayout.LayoutParams(-1,-1));
   Swipe swipe=new Swipe();wrap.setOnTouchListener(swipe);l.setOnTouchListener(swipe);
   wrap.setLongClickable(true);l.setLongClickable(true);
@@ -186,7 +205,7 @@ public class MainActivity extends Activity{
   List<App> fl=favs();int n=Math.min(8,fl.size());
   for(int i=0;i<n;i+=4){LinearLayout r=row();r.setPadding(0,dp(10),0,0);
    for(int j=i;j<Math.min(i+4,n);j++){App a=fl.get(j);LinearLayout tile=col();tile.setGravity(Gravity.CENTER);
-    tile.setBackground(outline(GLASS,LINE,20));tile.setPadding(dp(6),dp(14),dp(6),dp(12));
+    tile.setBackground(glass(24));tile.setPadding(dp(6),dp(14),dp(6),dp(12));
     if(sp.getBoolean("favicons",true)){ImageView iv=new ImageView(this);iv.setImageDrawable(a.icon);
      tile.addView(iv,new LinearLayout.LayoutParams(dp(34),dp(34)));}
     else tile.addView(serif(initial(a),26,W));
@@ -215,7 +234,7 @@ public class MainActivity extends Activity{
   TextView cur=mono("cali@sleek:~$ █",13,PINK);cur.setPadding(0,dp(16),0,dp(4));c.addView(cur);
   TextView hint=mono("type to launch · swipe ↑ drawer",11,FAINT);hint.setOnClickListener(v->showDrawer());c.addView(hint);
   return c;}
- View widgetCard(String w,boolean compact){LinearLayout c=col();c.setBackground(outline(CARD,LINE,14));
+ View widgetCard(String w,boolean compact){LinearLayout c=col();c.setBackground(glass(24));
   c.setPadding(dp(16),dp(12),dp(16),dp(12));
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(12);c.setLayoutParams(lp);
   if(w.equals("clockdate")){c.addView(serif(new SimpleDateFormat("h:mm",Locale.US).format(new Date()),34,W));
@@ -244,7 +263,7 @@ public class MainActivity extends Activity{
   dlg.show();if(dlg.getWindow()!=null){dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
    dlg.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels*0.88f),-2);}}
  LinearLayout dialogCard(String title){LinearLayout card=col();
-  card.setBackground(outline(0xF20E0819,VIOLET,24));card.setPadding(dp(20),dp(18),dp(20),dp(14));
+  card.setBackground(glass(28));card.setPadding(dp(20),dp(18),dp(20),dp(14));
   TextView head=mono("sleek",11,DIM);head.setLetterSpacing(0.14f);card.addView(head);
   TextView ttl=serif(title.toLowerCase(Locale.US),26,W);ttl.setPadding(0,dp(4),0,dp(10));card.addView(ttl);
   card.addView(hair(LINE));return card;}
@@ -260,7 +279,7 @@ public class MainActivity extends Activity{
  void editText(String title,String hint,String cur,java.util.function.Consumer<String> cb){
   LinearLayout card=dialogCard(title);
   EditText et=new EditText(this);et.setHint(hint);et.setText(cur);et.setTextColor(W);et.setHintTextColor(FAINT);
-  et.setTypeface(Typeface.MONOSPACE);et.setBackground(outline(GLASS,LINE,14));et.setPadding(dp(14),dp(12),dp(14),dp(12));
+  et.setTypeface(POP);et.setBackground(outline(GLASS,LINE,14));et.setPadding(dp(14),dp(12),dp(14),dp(12));
   LinearLayout.LayoutParams el=new LinearLayout.LayoutParams(-1,-2);el.topMargin=dp(12);card.addView(et,el);
   AlertDialog dlg=new AlertDialog.Builder(this).setView(card).create();
   LinearLayout nav=row();nav.setPadding(0,dp(16),0,dp(4));
@@ -311,7 +330,7 @@ public class MainActivity extends Activity{
      else showSettings("look");});
    card.addView(r);}
   card.addView(hair(LINE));
-  TextView foot=mono("sleek  v7.3.1",11,FAINT);foot.setPadding(dp(18),dp(12),dp(18),dp(14));foot.setLetterSpacing(0.08f);
+  TextView foot=mono("sleek  v8.0.0",11,FAINT);foot.setPadding(dp(18),dp(12),dp(18),dp(14));foot.setLetterSpacing(0.08f);
   card.addView(foot);l.addView(card,1);}
  // ---------- widgets picker ----------
  void showWidgets(){screen="widgets";FrameLayout wrap=new FrameLayout(this);wrap.setBackgroundColor(bg());
@@ -328,7 +347,7 @@ public class MainActivity extends Activity{
   String[][] defs={{"applist","app list","5 × 6"},{"clockdate","clock / date","5 × 3"},
    {"specs","device specs","5 × 4"},{"screentime","screen time","8 × 5"},
    {"weather","weather","7 × 4"},{"notes","notes & memos","5 × 5"}};
-  for(String[] d:defs){LinearLayout card=col();card.setBackground(outline(CARD,LINE,16));
+  for(String[] d:defs){LinearLayout card=col();card.setBackground(glass(24));
    card.setPadding(dp(16),dp(14),dp(16),dp(14));
    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(12);card.setLayoutParams(lp);
    LinearLayout head=row();head.addView(serif(d[1],20,W),new LinearLayout.LayoutParams(0,-2,1f));
@@ -357,7 +376,7 @@ public class MainActivity extends Activity{
   LinearLayout.LayoutParams sbp=new LinearLayout.LayoutParams(-1,-2);sbp.topMargin=dp(12);sbp.rightMargin=dp(12);searchBox.setLayoutParams(sbp);
   searchBox.addView(mono("⌕  ",14,DIM));
   EditText search=new EditText(this);search.setHint("search apps");search.setTextSize(15);
-  search.setTypeface(Typeface.MONOSPACE);search.setTextColor(W);search.setHintTextColor(FAINT);
+  search.setTypeface(POP);search.setTextColor(W);search.setHintTextColor(FAINT);
   search.setBackground(null);search.setSingleLine(true);
   searchBox.addView(search,new LinearLayout.LayoutParams(0,-2,1f));l.addView(searchBox);
   HorizontalScrollView hsv=new HorizontalScrollView(this);hsv.setHorizontalScrollBarEnabled(false);
@@ -418,7 +437,7 @@ public class MainActivity extends Activity{
   body.addView(drawerLetter,lp2);}
  class RailView extends View{float touchY=-1;int active=-1;
   RailView(Context c){super(c);}
-  protected void onDraw(Canvas cv){Paint pt=new Paint(Paint.ANTI_ALIAS_FLAG);pt.setTypeface(Typeface.MONOSPACE);
+  protected void onDraw(Canvas cv){Paint pt=new Paint(Paint.ANTI_ALIAS_FLAG);pt.setTypeface(POP);
    float step=getHeight()/26f;
    for(int i=0;i<26;i++){float cy=step*i+step/2;float scale=1f,shift=0f;int col=FAINT;
     if(active>=0){float d=Math.abs(i-active); // wave only during scrub
@@ -444,12 +463,12 @@ public class MainActivity extends Activity{
  class GridAdapter extends BaseAdapter{List<App> list;GridAdapter(List<App> l){list=l;}
   public int getCount(){return list.size();}public Object getItem(int i){return list.get(i);}public long getItemId(int i){return i;}
   public View getView(int i,View v,ViewGroup p){App a=list.get(i);LinearLayout tile=col();tile.setGravity(Gravity.CENTER);
-   tile.setBackground(outline(GLASS,LINE,20));tile.setPadding(dp(4),dp(14),dp(4),dp(11));
+   tile.setBackground(glass(24));tile.setPadding(dp(4),dp(14),dp(4),dp(11));
    String glyph=sp.getString("glyphs","monograms");
    if(glyph.equals("icons")){ImageView iv=new ImageView(MainActivity.this);iv.setImageDrawable(a.icon);
     tile.addView(iv,new LinearLayout.LayoutParams(dp(36),dp(36)));}
    else{TextView m=serif(initial(a),24,W);m.setGravity(Gravity.CENTER);
-    m.setBackground(outline(DEEP,VIOLET,18));m.setPadding(0,dp(6),0,dp(6));
+    m.setBackground(gradPill());m.setPadding(0,dp(6),0,dp(6));
     tile.addView(m,new LinearLayout.LayoutParams(dp(40),dp(40)));}
    TextView lb=mono(low(a),10,DIM);lb.setMaxLines(1);lb.setGravity(Gravity.CENTER);lb.setPadding(0,dp(8),0,0);
    tile.addView(lb);return tile;}}
@@ -539,7 +558,7 @@ public class MainActivity extends Activity{
   l.addView(serif("customize",32,W));
   TextView sub=mono("every element · size position color font opacity shape label icon",11,DIM);
   sub.setPadding(0,dp(8),0,dp(14));l.addView(sub);
-  String[][] els={{"clock","clock","huge serif"},{"date","date","mono + pink dot"},{"hairline","hairline","violet rule"},
+  String[][] els={{"clock","clock","huge Poppins"},{"date","date","mono + pink dot"},{"hairline","hairline","violet rule"},
    {"frame","phone frame","glass outline"},{"list","app list","lowercase mono rows"},{"dot","pink dot","micro accent"},
    {"pills","pills / buttons","menu · done · chips"},{"search","drawer search","glass pill"},
    {"chips","drawer chips","categories"},{"card","settings card","violet glass"},{"widgets","widget cards","picker + home"}};
@@ -562,7 +581,7 @@ public class MainActivity extends Activity{
   l.addView(serif(title,32,W));
   TextView sub=mono("singular customization · applies immediately",11,DIM);
   sub.setPadding(0,dp(8),0,dp(14));l.addView(sub);
-  LinearLayout card=col();card.setBackground(outline(CARD,LINE,20));card.setPadding(dp(18),dp(6),dp(18),dp(10));l.addView(card);
+  LinearLayout card=col();card.setBackground(glass(24));card.setPadding(dp(18),dp(6),dp(18),dp(10));l.addView(card);
   elRow(card,"size",String.valueOf(elI(id,"size",0)),()->pickVal("size offset",
     new String[]{"-8","-4","-2","0","+2","+4","+8","+12"},v->{sp.edit().putInt("el_"+id+"_size",Integer.parseInt(v)).apply();showElement(id,title);}));
   elRow(card,"position x",String.valueOf(elI(id,"x",0)),()->pickVal("position x dp",
@@ -599,7 +618,7 @@ public class MainActivity extends Activity{
   l.addView(serif(low(a),32,W));
   TextView sub=mono("this app only · size position color font opacity shape label icon",11,DIM);
   sub.setPadding(0,dp(8),0,dp(14));l.addView(sub);
-  LinearLayout card=col();card.setBackground(outline(CARD,LINE,20));card.setPadding(dp(18),dp(6),dp(18),dp(10));l.addView(card);
+  LinearLayout card=col();card.setBackground(glass(24));card.setPadding(dp(18),dp(6),dp(18),dp(10));l.addView(card);
   elRow(card,"size",String.valueOf(sp.getInt("size_"+a.pkg,0)),()->pickVal("size offset",
     new String[]{"-4","-2","0","+2","+4","+8"},v->{sp.edit().putInt("size_"+a.pkg,Integer.parseInt(v)).apply();showAppElement(a);}));
   elRow(card,"position x",String.valueOf(sp.getInt("x_"+a.pkg,0)),()->pickVal("position x dp",
@@ -632,7 +651,7 @@ public class MainActivity extends Activity{
   AlertDialog dlg=new AlertDialog.Builder(this).setView(card).create();
   for(int i=0;i<tiles.length;i+=2){LinearLayout r=row();
    for(int j=i;j<Math.min(i+2,tiles.length);j++){String[] t=tiles[j];
-    LinearLayout tile=col();tile.setBackground(outline(GLASS,LINE,16));tile.setPadding(dp(16),dp(16),dp(16),dp(16));
+    LinearLayout tile=col();tile.setBackground(glass(20));tile.setPadding(dp(16),dp(16),dp(16),dp(16));
     tile.addView(sans(t[0],20,VIOLET));tile.addView(serif(t[1],20,W));
     LinearLayout.LayoutParams tl=new LinearLayout.LayoutParams(0,-2,1f);
     tl.setMargins(dp(4),dp(4),dp(4),dp(4));tile.setLayoutParams(tl);
@@ -654,7 +673,7 @@ public class MainActivity extends Activity{
    ch.setOnClickListener(v->{sp.edit().putString("drawerstyle",ds.startsWith("grid")?"grid":"list").apply();dlg.dismiss();showDrawer();});
    LinearLayout.LayoutParams cl3=new LinearLayout.LayoutParams(-2,-2);cl3.rightMargin=dp(6);chips2.addView(ch,cl3);}
   card.addView(chips2);
-  TextView foot=mono("sleek  v7.3.1  ·  hold empty home = this menu",11,FAINT);
+  TextView foot=mono("sleek  v8.0.0  ·  hold empty home = this menu",11,FAINT);
   foot.setPadding(0,dp(12),0,dp(4));card.addView(foot);
   dlg.show();
   if(dlg.getWindow()!=null){dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -671,11 +690,11 @@ public class MainActivity extends Activity{
   LinearLayout.LayoutParams sl=new LinearLayout.LayoutParams(-1,-2);sl.topMargin=dp(18);seg.setLayoutParams(sl);
   for(String tb:new String[]{"look","home","drawer","system"}){
    TextView c=mono(tb,14,W);c.setGravity(Gravity.CENTER);c.setPadding(0,dp(10),0,dp(10));
-   if(tb.equals(tab))c.setBackground(outline(DEEP,VIOLET,22));
+   if(tb.equals(tab))c.setBackground(gradPill());
    c.setOnClickListener(v->{settingsScrollY=0;showSettings(tb);});
    seg.addView(c,new LinearLayout.LayoutParams(0,-2,1f));}
   l.addView(seg);
-  LinearLayout card=col();card.setBackground(outline(CARD,LINE,20));card.setPadding(dp(18),dp(6),dp(18),dp(10));
+  LinearLayout card=col();card.setBackground(glass(24));card.setPadding(dp(18),dp(6),dp(18),dp(10));
   LinearLayout.LayoutParams cl=new LinearLayout.LayoutParams(-1,-2);cl.topMargin=dp(16);card.setLayoutParams(cl);
   if(tab.equals("look")){
    choiceRow(card,"theme","pure black · serif · mono","pureblack",new String[]{"pure black","soft black"},
@@ -696,14 +715,17 @@ public class MainActivity extends Activity{
        v.equals("violet")?0xFF8B5CF6:v.equals("pink")?0xFFFF4FA3:W).apply());
    toggleRow(card,"wallpaper visible","show system wallpaper behind home","wallpaper_visible",false);
    navRow(card,"wallpaper","black, gradients, system picker",()->showWallpapers());
+   toggleRow(card,"floating dock","glass dock on home","dock",true);
+   toggleRow(card,"glance card","battery + app count glass card","glance",true);
+   toggleRow(card,"search pill","glass search pill on home","searchpill",true);
    toggleRow(card,"pink micro-dot","tiny, next to date","pinkdot",true);
    navRow(card,"customize each element","size · position · color · font · opacity · shape · label · icon",()->showElements());
   }else if(tab.equals("home")){
    choiceRow(card,"home style","frame · list a–z · grid glass · terminal","homestyle",
      new String[]{"frame","list","grid","terminal"},v->sp.edit().putString("homestyle",v).apply());
    toggleRow(card,"icons next to favorites","real app icons on home list","favicons",false);
-   toggleRow(card,"show clock","huge serif","showclock",true);
-   toggleRow(card,"show date","mono under hairline","showdate",true);
+   toggleRow(card,"show clock","huge Poppins","showclock",true);
+   toggleRow(card,"show date","Poppins under hairline","showdate",true);
    toggleRow(card,"battery in date","percent after date","showbattery",false);
    toggleRow(card,"24-hour clock","13:35 instead of 1:35","clock24",false);
    intRow(card,"apps in frame","lowercase mono list","homecount",new int[]{5,6,7,8,9,10});
@@ -775,7 +797,7 @@ public class MainActivity extends Activity{
      }catch(Exception e){Toast.makeText(this,"import failed",0).show();}});
    navRow(card,"report a bug","copies a report stub",()->{
      ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(
-       ClipData.newPlainText("sleek","Cali's Muse Bug Report: sleek launcher v7.3.1 — "));
+       ClipData.newPlainText("sleek","Cali's Muse Bug Report: sleek launcher v8.0.0 — "));
      Toast.makeText(this,"stub copied — paste it to muse",0).show();});
    navRow(card,"privacy","no internet · no trackers · on-device",()->
      Toast.makeText(this,"no internet permission, nothing leaves the phone",1).show());
@@ -783,7 +805,7 @@ public class MainActivity extends Activity{
      new AlertDialog.Builder(this).setTitle("start over?").setMessage("wipe all sleek settings?")
       .setPositiveButton("wipe",(d,w)->{sp.edit().clear().apply();applyCalm();showHome();})
       .setNegativeButton("cancel",null).show());
-   TextView ver=mono("sleek launcher minimal  v7.3.1",11,FAINT);ver.setPadding(0,dp(16),0,dp(6));card.addView(ver);
+   TextView ver=mono("sleek launcher minimal  v8.0.0",11,FAINT);ver.setPadding(0,dp(16),0,dp(6));card.addView(ver);
   }
   l.addView(card);setRoot(sv);}
  void applyCalm(){sp.edit().putBoolean("v7nuage",true).putBoolean("onboarded",true).putString("mode","nuage")

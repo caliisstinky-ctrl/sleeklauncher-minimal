@@ -1,8 +1,10 @@
-# Sleek Launcher Minimal v7.3.0 (Dec 30, 2026 overnight audit)
-Research: ./sleek-launcher/RESEARCH.md (Niagara/Nova/Smart/Lawnchair/Kvaesitso/Olauncher/Ratio/Total/Hyperion/Microsoft).
-Fixes: hold-home double-fire guard + layout/drawer quick chips in menu; app menu regrouped 14->11 rows (split/info/force-stop/uninstall last, state labels); settings scroll preserved, dead ? removed, jump menu; A-Z wave rail in grid-glass too + nearest-letter jump; search initials/original/package + empty state; minute clock tick; wallpaper-visible toggle (picker was dead); notifications gesture; system-app uninstall routes to App info; safe grid initials.
-Installs over v7.2.0 (same package/cert, 720->730). Emulator VPS test blocked (SSH publickey denied from this VM) — preview renders only, on-device verdict pending.
+# Sleek Launcher Minimal v8.0.0
+Full UI redo: Kitsune Sleek dark glass, Poppins Regular, floating glass dock, glance card, search pill (toggleable). Installs over v7.3.2, settings kept.
 
+# Sleek Launcher Minimal v7.3.0 (Dec 30, 2026 overnight audit)
+Research: RESEARCH.md (Niagara/Nova/Smart/Lawnchair/Kvaesitso/Olauncher/Ratio/Total/Hyperion/Microsoft).
+Fixes: hold-home double-fire guard + layout/drawer quick chips in menu; app menu regrouped 14->11 rows (split/info/force-stop/uninstall last, state labels); settings scroll preserved, dead ? removed, jump menu; A-Z wave rail in grid-glass too + nearest-letter jump; search initials/original/package + empty state; minute clock tick; wallpaper-visible toggle (picker was dead); notifications gesture; system-app uninstall routes to App info; safe grid initials.
+Installs over v7.2.0 (same package/cert, 720->730). 
 # Sleek Launcher Minimal v5.0.0
 
 By Cali. Vibe coded with Muse.
