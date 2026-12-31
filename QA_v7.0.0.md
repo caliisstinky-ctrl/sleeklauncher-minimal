@@ -1,0 +1,11 @@
+# QA v7.0.0 Dec 28 2026
+- Built from NUAGE_VIDEO_NOTES.md + frames f005/f015/f025 viewed. Original code.
+- Compile/sign ok, apksigner v2+v3, versionCode 700, same package com.sleeklauncher.minimal installs over v6.
+- Only SET_WALLPAPER, no INTERNET.
+- Default: pure black, serif clock left, hairline, mono date, empty, bottom outlined phone-frame lowercase mono list, no icons/purple.
+- Edit: grid overlay, menu/done pills, home screen card widgets/wallpaper/settings, sleek v7.0.0 footer.
+- Settings segmented look/home/drawer/system, serif lowercase, mono subtitles, hairline card rows, switches.
+- Widgets picker hold-to-place / + toggle: app list 5x6, clock/date 5x3, device specs 5x4, screen time 8x5, weather 7x4, notes 5x5, sleek/mail tabs, grid bg.
+- Packed: clock/font/size/line/date, frame w/h/radius, list size/spacing, favorites/shortcuts reorder, gestures swipe/double/scribble, drawer glyphs/sort/hide-dup/keyboard, e-ink/retro/animations, accent tiny, export/import/reset/privacy/default-home.
+- Preview single portrait rendered mock viewed, matches frame f005 layout. Untested on Pixel.
+- Known limits: weather manual/no internet, screen time = launcher opens, mail tab empty note, scribble letter guess simple I/T/O.
