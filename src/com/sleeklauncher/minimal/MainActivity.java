@@ -1,7 +1,7 @@
 package com.sleeklauncher.minimal;
 import android.app.*;import android.content.*;import android.content.pm.LauncherApps;import android.content.pm.ShortcutInfo;import android.content.pm.*;import android.graphics.*;import android.graphics.drawable.*;import android.os.*;import android.text.*;import android.view.*;import android.view.inputmethod.InputMethodManager;import android.widget.*;
 import java.util.*;import java.text.SimpleDateFormat;
-// SleekLauncher v9.1.0 — original code. Calm structure, refined to Sleek taste: Phantom Violet AMOLED, violet glass
+// SleekLauncher v9.1.1 — original code. Calm structure, refined to Sleek taste: Phantom Violet AMOLED, violet glass
 // hairlines, pink micro-dot, serif+mono lowercase, huge clock, phone-frame list.
 public class MainActivity extends Activity{
  static class App{String label,pkg,cls;Drawable icon;App(String l,String p,String c,Drawable i){label=l;pkg=p;cls=c;icon=i;}}
@@ -40,6 +40,8 @@ public class MainActivity extends Activity{
      .putBoolean("scribble_auto",sp.getBoolean("scribble_auto",true))
      .putInt("scribblewidth",sp.getInt("scribblewidth",5)).apply();}
   try{POP=Typeface.createFromAsset(getAssets(),"fonts/poppins_regular.ttf");}catch(Exception e){POP=Typeface.SANS_SERIF;}
+  monetLoadSaved();monetRegisterWatcher();
+  if(monetAuto())monetRescan(false,false,"start");
   loadApps();showHome();}
  void loadApps(){apps.clear();PackageManager pm=getPackageManager();Intent in=new Intent(Intent.ACTION_MAIN);in.addCategory(Intent.CATEGORY_LAUNCHER);
   for(ResolveInfo r:pm.queryIntentActivities(in,0)){if(r.activityInfo.packageName.equals(getPackageName()))continue;
@@ -53,39 +55,167 @@ public class MainActivity extends Activity{
  int dp(int v){return (int)(v*getResources().getDisplayMetrics().density);}
  int accent(){int base=sp.getInt("accent",VIOLET);
   return monetOn()?blend(base,monetColor(),monetAmt()):base;}
- // ---------- Monet wallpaper coloring (customizable, live) ----------
- int monetCache=0;long monetAt=0;
+ // ---------- Monet wallpaper coloring (auto-detect + dominant color) ----------
+ int monetCache=0,monetDominantRaw=0,monetShare=0;long monetAt=0;boolean monetExactCounts=false;
+ boolean monetResumed=false,monetPending=false,monetWatcherOn=false;
+ String monetSig="";
+ Handler monetH=new Handler(Looper.getMainLooper());
+ Runnable monetApplyRun=()->{monetPending=false;monetRescan(false,true,"wallpaper");};
+ WallpaperManager.OnColorsChangedListener monetColorsListener=(colors,which)->{
+  if(!monetAuto())return;
+  String target=sp.getString("monettarget","home");
+  if(target.equals("home")&&which==WallpaperManager.FLAG_LOCK)return;
+  if(target.equals("lock")&&which==WallpaperManager.FLAG_SYSTEM)return;
+  monetScheduleApply();};
+ BroadcastReceiver monetWallpaperReceiver=new BroadcastReceiver(){
+  public void onReceive(Context c,Intent i){if(monetAuto())monetScheduleApply();}};
  boolean monetOn(){return !sp.getString("monetmode","off").equals("off");}
  boolean monetFull(){return sp.getString("monetmode","off").equals("full");}
+ boolean monetAuto(){return sp==null||sp.getBoolean("monet_auto",true);}
  float monetAmt(){return sp.getInt("monetintensity",75)/100f;}
  int blend(int a,int b,float t){t=Math.max(0,Math.min(1,t));
   return Color.rgb((int)(Color.red(a)+(Color.red(b)-Color.red(a))*t),
    (int)(Color.green(a)+(Color.green(b)-Color.green(a))*t),
    (int)(Color.blue(a)+(Color.blue(b)-Color.blue(a))*t));}
- int monetRaw(){ // extracted color, cached 10s; wallpaper primary or system dynamic
-  if(monetCache!=0&&System.currentTimeMillis()-monetAt<10000)return monetCache;
-  int c=0;
-  try{
-   if(sp.getString("monetsource","wallpaper").equals("system")&&Build.VERSION.SDK_INT>=31)
-    c=getColor(android.R.color.system_accent1_200);
-   if(c==0){WallpaperColors wc=WallpaperManager.getInstance(this)
-     .getWallpaperColors(WallpaperManager.FLAG_SYSTEM);
-    if(wc!=null){c=wc.getPrimaryColor().toArgb();
-     // too dark/light to read as accent -> use secondary, else lift it
-     float[] hsv=new float[3];Color.colorToHSV(c,hsv);
-     if((hsv[2]<0.25f||hsv[1]<0.12f)&&wc.getSecondaryColor()!=null)
-      c=wc.getSecondaryColor().toArgb();}}
-   if(c==0&&Build.VERSION.SDK_INT>=31)c=getColor(android.R.color.system_accent1_200);
-  }catch(Exception e){}
-  if(c==0)c=VIOLET;
-  // normalize: readable saturation/value on AMOLED, keep the hue
+ void monetLoadSaved(){
+  monetCache=sp.getInt("monet_last_color",0);
+  monetDominantRaw=sp.getInt("monet_last_raw",0);
+  monetShare=sp.getInt("monet_last_share",0);
+  monetExactCounts=sp.getBoolean("monet_last_exact",false);
+  monetSig=sp.getString("monet_last_sig","");
+  monetAt=sp.getLong("monet_last_at",0);}
+ void monetRegisterWatcher(){
+  if(monetWatcherOn)return;
+  try{WallpaperManager.getInstance(this).addOnColorsChangedListener(monetColorsListener,monetH);}catch(Exception e){}
+  try{IntentFilter f=new IntentFilter(Intent.ACTION_WALLPAPER_CHANGED);
+   if(Build.VERSION.SDK_INT>=33)registerReceiver(monetWallpaperReceiver,f,Context.RECEIVER_NOT_EXPORTED);
+   else registerReceiver(monetWallpaperReceiver,f);}catch(Exception e){}
+  monetWatcherOn=true;}
+ void monetUnregisterWatcher(){
+  if(!monetWatcherOn)return;
+  try{WallpaperManager.getInstance(this).removeOnColorsChangedListener(monetColorsListener);}catch(Exception e){}
+  try{unregisterReceiver(monetWallpaperReceiver);}catch(Exception e){}
+  monetH.removeCallbacks(monetApplyRun);monetWatcherOn=false;}
+ void monetScheduleApply(){
+  // Wallpaper setters often fire a burst while colors settle; debounce, then rescan fresh.
+  monetPending=true;monetH.removeCallbacks(monetApplyRun);
+  monetH.postDelayed(monetApplyRun,monetResumed?450:1200);}
+ int monetAdjust(int c){
   float[] hsv=new float[3];Color.colorToHSV(c,hsv);
-  hsv[1]=Math.max(0.35f,Math.min(0.95f,hsv[1]));hsv[2]=Math.max(0.55f,Math.min(1f,hsv[2]));
-  monetCache=Color.HSVToColor(hsv);monetAt=System.currentTimeMillis();
-  return monetCache;}
+  if(hsv[1]<0.08f){ // truly neutral wallpaper: keep neutral, do not invent a red hue
+   hsv[1]=0.03f;hsv[2]=Math.max(0.62f,Math.min(0.88f,hsv[2]+0.35f));}
+  else{hsv[1]=Math.max(0.35f,Math.min(0.95f,hsv[1]));
+   hsv[2]=Math.max(0.55f,Math.min(1f,hsv[2]));}
+  return Color.HSVToColor(hsv);}
+ int monetColorDistance(int a,int b){
+  int dr=Color.red(a)-Color.red(b),dg=Color.green(a)-Color.green(b),db=Color.blue(a)-Color.blue(b);
+  return (int)Math.sqrt(dr*dr+dg*dg+db*db);}
+ boolean monetRescan(boolean force,boolean applyUi,String reason){
+  if(sp==null)return false;
+  if(!force&&!monetAuto()&&monetCache!=0)return false; // auto off = locked accent
+  String source=sp.getString("monetsource","wallpaper");
+  String target=sp.getString("monettarget","home");
+  String pick=sp.getString("monetpick","smart dominant");
+  Map<Integer,Integer> counts=new LinkedHashMap<>();
+  int primary=0,total=0;monetExactCounts=false;
+  try{
+   List<Integer> flags=new ArrayList<>();
+   if(target.equals("lock"))flags.add(WallpaperManager.FLAG_LOCK);
+   else if(target.equals("both")){flags.add(WallpaperManager.FLAG_SYSTEM);flags.add(WallpaperManager.FLAG_LOCK);}
+   else flags.add(WallpaperManager.FLAG_SYSTEM);
+   for(int flag:flags){
+    WallpaperColors wc=WallpaperManager.getInstance(this).getWallpaperColors(flag);
+    if(wc==null)continue;
+    if(primary==0&&wc.getPrimaryColor()!=null)primary=wc.getPrimaryColor().toArgb();
+    boolean merged=false;
+    // Android keeps exact color counts inside WallpaperColors but hides the accessor
+    // from the public SDK. Try it reflectively; many ROMs block it, so the weighted
+    // representative-color fallback below is the normal path, not an error state.
+    try{Object allObj=wc.getClass().getMethod("getAllColors").invoke(wc);
+     if(allObj instanceof Map){
+      Map<?,?> all=(Map<?,?>)allObj;
+      for(Map.Entry<?,?> e:all.entrySet()){
+       if(e.getKey()==null)continue;
+       int argb=e.getKey() instanceof Color?((Color)e.getKey()).toArgb()
+         :e.getKey() instanceof Number?((Number)e.getKey()).intValue():0;
+       if(argb==0)continue;
+       int n=e.getValue() instanceof Number?Math.max(1,((Number)e.getValue()).intValue()):1;
+       counts.put(argb,counts.getOrDefault(argb,0)+n);total+=n;merged=true;}}}catch(Exception e){}
+    if(merged)monetExactCounts=true;
+    if(!merged){ // no exact counts exposed: Android's dominant representative colors, weighted
+     if(wc.getPrimaryColor()!=null){int c=wc.getPrimaryColor().toArgb();counts.put(c,counts.getOrDefault(c,0)+100);total+=100;}
+     if(wc.getSecondaryColor()!=null){int c=wc.getSecondaryColor().toArgb();counts.put(c,counts.getOrDefault(c,0)+60);total+=60;}
+     if(wc.getTertiaryColor()!=null){int c=wc.getTertiaryColor().toArgb();counts.put(c,counts.getOrDefault(c,0)+35);total+=35;}}}
+  }catch(Exception e){}
+  int chosen=0,chosenCount=0;
+  if(!counts.isEmpty()){
+   if(pick.equals("primary")&&primary!=0){chosen=primary;chosenCount=counts.getOrDefault(primary,0);}
+   else{
+    double best=-1;
+    for(Map.Entry<Integer,Integer> e:counts.entrySet()){
+     int c=e.getKey(),n=e.getValue();double score=n;
+     float[] hsv=new float[3];Color.colorToHSV(c,hsv);
+     if(pick.equals("vibrant"))score=n*hsv[1]*hsv[1]*(0.35+0.65*hsv[2]);
+     else if(pick.equals("smart dominant")){
+      double valueFit=Math.max(0.25,Math.min(1,1-Math.abs(hsv[2]-0.55f)*0.9));
+      double colorFit=hsv[1]<0.08f?0.08:(0.15+0.85*hsv[1]);
+      score=n*colorFit*valueFit;}
+     // "most used" stays literal: score = count
+     if(score>best){best=score;chosen=c;chosenCount=n;}}}}
+  int raw=chosen,share=monetExactCounts&&total>0?Math.round(chosenCount*100f/total):0;
+  if(source.equals("system")&&Build.VERSION.SDK_INT>=31){
+   try{int sys=getColor(android.R.color.system_accent1_200);if(sys!=0){raw=sys;share=0;}}catch(Exception e){}}
+  if(raw==0&&Build.VERSION.SDK_INT>=31){
+   try{raw=getColor(android.R.color.system_accent1_200);}catch(Exception e){}}
+  if(raw==0)raw=VIOLET;
+  int adjusted=monetAdjust(raw);
+  // Signature from the actual dominant-color distribution, so a wallpaper change is
+  // detected even if the final adjusted accent happens to land on a similar hue.
+  List<Map.Entry<Integer,Integer>> sorted=new ArrayList<>(counts.entrySet());
+  Collections.sort(sorted,(a,b)->Integer.compare(b.getValue(),a.getValue()));
+  StringBuilder sig=new StringBuilder(source).append('|').append(target).append('|').append(pick)
+   .append('|').append(raw).append('|').append(total);
+  for(int i=0;i<Math.min(24,sorted.size());i++)
+   sig.append('|').append(sorted.get(i).getKey()).append(':').append(sorted.get(i).getValue());
+  String newSig=sig.toString();
+  boolean sigChanged=!newSig.equals(monetSig);
+  boolean colorChanged=monetCache==0||monetColorDistance(monetCache,adjusted)>=10;
+  monetCache=adjusted;monetDominantRaw=raw;monetShare=share;monetSig=newSig;
+  monetAt=System.currentTimeMillis();
+  sp.edit().putInt("monet_last_color",monetCache).putInt("monet_last_raw",monetDominantRaw)
+   .putInt("monet_last_share",monetShare).putString("monet_last_sig",monetSig)
+   .putLong("monet_last_at",monetAt).putBoolean("monet_last_exact",monetExactCounts).apply();
+  if(applyUi&&(sigChanged||colorChanged))monetApplyToScreen(colorChanged,reason);
+  return sigChanged||colorChanged;}
+ void monetApplyToScreen(boolean colorChanged,String reason){
+  if(!monetResumed){monetPending=true;return;}
+  String cur=screen;
+  if(cur.equals("home"))showHome();
+  else if(cur.equals("settings"))showSettings(tab);
+  else if(cur.equals("themecreator"))showThemeCreator();
+  else if(cur.equals("wallpapers"))showWallpapers();
+  else if(cur.equals("drawer"))showDrawer();
+  else if(cur.equals("presets"))showPresets();
+  else if(cur.equals("toastpresets"))showToastPresets();
+  else if(cur.equals("clockpresets"))showClockPresets();
+  else if(cur.equals("edit"))showEdit();
+  else if(cur.equals("widgets"))showWidgets();
+  else monetPending=true; // do not yank scribble/forms; applies on next safe screen/resume
+  if(colorChanged&&monetOn()&&sp.getBoolean("monet_notify",true)
+      &&(reason.equals("wallpaper")||reason.equals("resume")))
+   sleekToast("monet updated · "+monetRawHex()+(monetShare>0?" · "+monetShare+"%":"")+" → "+monetHex());}
+ int monetRaw(){
+  if(monetCache==0)monetRescan(true,false,"read");
+  return monetCache==0?VIOLET:monetCache;}
  int monetColor(){return monetRaw();}
  String monetHex(){return String.format("#%06X",0xFFFFFF&monetRaw());}
- void monetRefresh(){monetCache=0;monetAt=0;}
+ String monetRawHex(){
+  int raw=monetDominantRaw;if(raw==0){monetRaw();raw=monetDominantRaw;}
+  return String.format("#%06X",0xFFFFFF&(raw==0?monetRaw():raw));}
+ String monetReadout(){
+  return monetHex()+" · "+(monetExactCounts?"most used ":"dominant ")+monetRawHex()+(monetShare>0?" ("+monetShare+"%)":"")
+   +" · "+(monetAuto()?"auto":"locked");}
+ void monetRefresh(){monetRescan(true,false,"refresh");}
  int monetTint(int base,String part){ // full mode only, per-part toggle
   if(!monetFull()||!sp.getBoolean("monet_"+part,true))return base;
   return blend(base,monetColor(),monetAmt()*0.85f);}
@@ -410,7 +540,7 @@ public class MainActivity extends Activity{
      else showSettings("look");});
    card.addView(r);}
   card.addView(hair(LINE));
-  TextView foot=mono("sleeklauncher  v9.1.0",11,FAINT);foot.setPadding(dp(18),dp(12),dp(18),dp(14));foot.setLetterSpacing(0.08f);
+  TextView foot=mono("sleeklauncher  v9.1.1",11,FAINT);foot.setPadding(dp(18),dp(12),dp(18),dp(14));foot.setLetterSpacing(0.08f);
   card.addView(foot);l.addView(card,1);}
  // ---------- widgets picker ----------
  void showWidgets(){screen="widgets";FrameLayout wrap=new FrameLayout(this);wrap.setBackgroundColor(bg());
@@ -758,7 +888,7 @@ public class MainActivity extends Activity{
    ch.setOnClickListener(v->{sp.edit().putString("drawerstyle",ds.startsWith("grid")?"grid":"list").apply();dlg.dismiss();showDrawer();});
    LinearLayout.LayoutParams cl3=new LinearLayout.LayoutParams(-2,-2);cl3.rightMargin=dp(6);chips2.addView(ch,cl3);}
   card.addView(chips2);
-  TextView foot=mono("sleeklauncher  v9.1.0  ·  hold empty home = this menu",11,FAINT);
+  TextView foot=mono("sleeklauncher  v9.1.1  ·  hold empty home = this menu",11,FAINT);
   foot.setPadding(0,dp(12),0,dp(4));card.addView(foot);
   dlg.show();
   if(dlg.getWindow()!=null){dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -804,15 +934,25 @@ public class MainActivity extends Activity{
        v.equals("violet")?0xFF8B5CF6:v.equals("pink")?0xFFFF4FA3:W).apply());
    sectionIn(card,"monet wallpaper coloring");
    choiceRow(card,"monet mode","off · accent only · full (glass/clock/bg)","monetmode",
-     new String[]{"off","accent","full"},v->{sp.edit().putString("monetmode",v).apply();monetRefresh();});
+     new String[]{"off","accent","full"},v->{sp.edit().putString("monetmode",v).apply();monetRescan(true,false,"settings");});
    choiceRow(card,"monet source","wallpaper colors · system dynamic","monetsource",
-     new String[]{"wallpaper","system"},v->{sp.edit().putString("monetsource",v).apply();monetRefresh();});
+     new String[]{"wallpaper","system"},v->{sp.edit().putString("monetsource",v).apply();monetRescan(true,false,"settings");});
+   toggleRow(card,"auto-detect wallpaper","watch for changes, rescan + apply live","monet_auto",true,
+     ()->{if(monetAuto())monetRescan(true,false,"settings");});
+   choiceRow(card,"monet color pick","smart dominant · literal most used · primary · vibrant","monetpick",
+     new String[]{"smart dominant","most used","primary","vibrant"},
+     v->{sp.edit().putString("monetpick",v).apply();monetRescan(true,false,"settings");});
+   choiceRow(card,"monet wallpaper","home · lock · both wallpapers","monettarget",
+     new String[]{"home","lock","both"},
+     v->{sp.edit().putString("monettarget",v).apply();monetRescan(true,false,"settings");});
+   toggleRow(card,"notify on monet update","toast when wallpaper color changes","monet_notify",true);
    intRow(card,"monet intensity","percent blend toward wallpaper color","monetintensity",new int[]{25,50,75,100});
    toggleRow(card,"monet tints glass","card borders + dock (full mode)","monet_glass",true);
    toggleRow(card,"monet tints clock","clock text (full mode)","monet_clock",true);
    toggleRow(card,"monet tints background","animated bg colors (full mode)","monet_bg",true);
-   navRow(card,"re-read wallpaper colors","detected "+monetHex()+" · tap to refresh + preview",()->{
-     monetRefresh();sleekToast("monet · "+monetHex());showHome();});
+   navRow(card,"re-scan wallpaper now","detected "+monetReadout()+" · tap to rescan most-used color",()->{
+     monetRescan(true,false,"manual");
+     sleekToast("monet · "+monetReadout());showSettings("look");});
    toggleRow(card,"wallpaper visible","show system wallpaper behind home","wallpaper_visible",false);
    navRow(card,"wallpaper","black, gradients, system picker",()->showWallpapers());
    toggleRow(card,"floating dock","glass dock on home","dock",true);
@@ -1105,7 +1245,7 @@ public class MainActivity extends Activity{
      }catch(Exception e){sleekToast("import failed");}});
    navRow(card,"report a bug","copies a report stub",()->{
      ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(
-       ClipData.newPlainText("sleek","Cali's Muse Bug Report: sleeklauncher v9.1.0 — "));
+       ClipData.newPlainText("sleek","Cali's Muse Bug Report: sleeklauncher v9.1.1 — "));
      sleekToast("stub copied — paste it to muse");});
    navRow(card,"privacy","no internet · no trackers · on-device",()->
      sleekToast("no internet permission, nothing leaves the phone"));
@@ -1113,7 +1253,7 @@ public class MainActivity extends Activity{
      new AlertDialog.Builder(this).setTitle("start over?").setMessage("wipe all sleek settings?")
       .setPositiveButton("wipe",(d,w)->{sp.edit().clear().apply();applyCalm();showHome();})
       .setNegativeButton("cancel",null).show());
-   TextView ver=mono("sleeklauncher  v9.1.0",11,FAINT);ver.setPadding(0,dp(16),0,dp(6));card.addView(ver);
+   TextView ver=mono("sleeklauncher  v9.1.1",11,FAINT);ver.setPadding(0,dp(16),0,dp(6));card.addView(ver);
   }
   l.addView(card);setRoot(sv);}
  void applyCalm(){sp.edit().putBoolean("v7nuage",true).putBoolean("onboarded",true).putString("mode","nuage")
@@ -1139,6 +1279,16 @@ public class MainActivity extends Activity{
   else{track.addView(knob);Space s=new Space(this);track.addView(s,new LinearLayout.LayoutParams(dp(16),-2));}
   r.addView(track);
   r.setOnClickListener(v->{sp.edit().putBoolean(key,!sp.getBoolean(key,def)).apply();refreshSettingsLike();});}
+ void toggleRow(LinearLayout card,String title,String sub,String key,boolean def,Runnable after){
+  LinearLayout r=settingRow(card,title,sub);boolean on=sp.getBoolean(key,def);
+  LinearLayout track=row();track.setBackground(outline(GLASS,on?VIOLET:LINE,16));
+  track.setPadding(dp(3),dp(3),dp(3),dp(3));
+  TextView knob=sans("●",13,on?VIOLET:FAINT);knob.setGravity(Gravity.CENTER);
+  if(on){Space s=new Space(this);track.addView(s,new LinearLayout.LayoutParams(dp(16),-2));track.addView(knob);}
+  else{track.addView(knob);Space s=new Space(this);track.addView(s,new LinearLayout.LayoutParams(dp(16),-2));}
+  r.addView(track);
+  r.setOnClickListener(v->{sp.edit().putBoolean(key,!sp.getBoolean(key,def)).apply();
+   if(after!=null)after.run();refreshSettingsLike();});}
  void choiceRow(LinearLayout card,String title,String sub,String key,String[] opts,java.util.function.Consumer<String> cb){
   LinearLayout r=settingRow(card,title,sub);
   String cur=key.equals("pureblack")?(sp.getBoolean("pureblack",true)?"pure black":"soft black"):sp.getString(key,opts[0]);
@@ -1197,7 +1347,7 @@ public class MainActivity extends Activity{
      Canvas cv=new Canvas(bm);Paint pt=new Paint();
      pt.setShader(new LinearGradient(0,0,0,1280,cols[idx][0],cols[idx][1],Shader.TileMode.CLAMP));
      cv.drawRect(0,0,720,1280,pt);WallpaperManager.getInstance(this).setBitmap(bm);
-     monetRefresh();sp.edit().putBoolean("wallpaper_visible",idx!=0).apply();sleekToast(idx==0?"pure black":"wallpaper set + visible on home");showHome();}catch(Exception e){sleekToast("wallpaper failed");}});
+     sp.edit().putBoolean("wallpaper_visible",idx!=0).apply();monetScheduleApply();sleekToast(idx==0?"pure black":"wallpaper set + visible on home");showHome();}catch(Exception e){sleekToast("wallpaper failed");}});
    l.addView(r);l.addView(hair(LINE));}
   LinearLayout sys=row();sys.setPadding(0,dp(15),0,dp(15));
   sys.addView(serif("system picker",20,W),new LinearLayout.LayoutParams(0,-2,1f));sys.addView(mono("›",16,DIM));
@@ -1206,7 +1356,7 @@ public class MainActivity extends Activity{
   l.addView(sys);l.addView(hair(LINE));
   LinearLayout mon=row();mon.setPadding(0,dp(15),0,dp(15));
   mon.addView(serif("monet coloring",20,W),new LinearLayout.LayoutParams(0,-2,1f));
-  mon.addView(mono(sp.getString("monetmode","off")+" · "+monetHex()+"  ›",12,DIM));
+  mon.addView(mono(sp.getString("monetmode","off")+" · "+monetReadout()+"  ›",12,DIM));
   mon.setOnClickListener(v->showSettings("look"));l.addView(mon);l.addView(hair(LINE));
   TextView back=pill("←  back",false);back.setOnClickListener(v->showEdit());
   LinearLayout.LayoutParams bl=new LinearLayout.LayoutParams(-2,-2);bl.topMargin=dp(18);back.setLayoutParams(bl);l.addView(back);
@@ -1256,8 +1406,14 @@ public class MainActivity extends Activity{
     else if(dx>120)doAction(sp.getString("swipe_right","none"));}
    return true;}}
  public void onBackPressed(){if(!screen.equals("home"))showHome();}
- protected void onPause(){super.onPause();clockH.removeCallbacks(clockTick);}
- protected void onResume(){super.onResume();monetRefresh();loadApps();if(screen.equals("home"))showHome();}
+ protected void onPause(){super.onPause();monetResumed=false;clockH.removeCallbacks(clockTick);}
+ protected void onResume(){super.onResume();monetResumed=true;
+  boolean wasPending=monetPending;monetPending=false;
+  boolean changed=(monetAuto()||wasPending)&&monetRescan(false,false,"resume");
+  loadApps();
+  if(screen.equals("home"))showHome();
+  else if(changed)monetApplyToScreen(true,"resume");}
+ protected void onDestroy(){monetUnregisterWatcher();super.onDestroy();}
  // ---------- v9: animated backgrounds ----------
  FrameLayout rootView;TextView toastView;Handler toastH=new Handler(Looper.getMainLooper());
  static final String[] BG_PRESETS={"aurora","wireframe","starfield","neon grid","waves","bubbles","matrix","sakura","scanline","off"};
@@ -1464,11 +1620,11 @@ public class MainActivity extends Activity{
   r.setOnClickListener(v->menuDialog(title,opts,w->{cb.accept(opts[w]);showThemeCreator();}));
   card.addView(r);card.addView(hair(LINE));}
  String themeSnapshot(){StringBuilder sb=new StringBuilder();
-  String[] keys={"homestyle","drawerstyle","bgpreset","toastpreset","clockstyle","clockalign","datefmt","accentname","preset","monetmode","monetsource"};
+  String[] keys={"homestyle","drawerstyle","bgpreset","toastpreset","clockstyle","clockalign","datefmt","accentname","preset","monetmode","monetsource","monetpick","monettarget"};
   for(String k:keys)sb.append(k).append("=").append(sp.getString(k,"")).append("\n");
   String[] ik={"gridcols","gridrows","iconsize","clocksize","textsize","rowpad","bgintensity","bgspeed","accent","frameradius","homecount","monetintensity"};
   for(String k:ik)sb.append(k).append("=").append(sp.getInt(k,0)).append("\n");
-  String[] bk={"dock","searchpill","glance","favicons","showlabels","pureblack","pinkdot","scribble_home","animations","lowercase","monet_glass","monet_clock","monet_bg"};
+  String[] bk={"dock","searchpill","glance","favicons","showlabels","pureblack","pinkdot","scribble_home","animations","lowercase","monet_glass","monet_clock","monet_bg","monet_auto","monet_notify"};
   for(String k:bk)sb.append(k).append("=").append(sp.getBoolean(k,false)).append("\n");
   return sb.toString();}
  void applyThemeSnapshot(String txt){SharedPreferences.Editor e=sp.edit();
@@ -1476,7 +1632,7 @@ public class MainActivity extends Activity{
    String k=line.substring(0,i),v=line.substring(i+1);
    if(v.equals("true")||v.equals("false"))e.putBoolean(k,Boolean.parseBoolean(v));
    else try{e.putInt(k,Integer.parseInt(v));}catch(Exception ex){e.putString(k,v);}}
-  e.apply();}
+  e.apply();monetRescan(true,false,"theme");}
  void showThemeCreator(){screen="themecreator";ScrollView sv=new ScrollView(this);
   LinearLayout l=col();l.setPadding(dp(22),dp(52),dp(22),dp(28));l.setBackgroundColor(bg());sv.addView(l);
   l.addView(serif("theme creator",30,W));
@@ -1515,9 +1671,17 @@ public class MainActivity extends Activity{
   creatorRow(card,"clock alignment",sp.getString("clockalign","left"),new String[]{"left","center","right"},
     v->sp.edit().putString("clockalign",v).apply());
   creatorRow(card,"monet mode ("+monetHex()+")",sp.getString("monetmode","off"),new String[]{"off","accent","full"},
-    v->{sp.edit().putString("monetmode",v).apply();monetRefresh();});
+    v->{sp.edit().putString("monetmode",v).apply();monetRescan(true,false,"settings");});
   creatorRow(card,"monet source",sp.getString("monetsource","wallpaper"),new String[]{"wallpaper","system"},
-    v->{sp.edit().putString("monetsource",v).apply();monetRefresh();});
+    v->{sp.edit().putString("monetsource",v).apply();monetRescan(true,false,"settings");});
+  creatorRow(card,"monet auto-detect",monetAuto()?"on":"locked",new String[]{"on","locked"},
+    v->{sp.edit().putBoolean("monet_auto",v.equals("on")).apply();
+      if(v.equals("on"))monetRescan(true,false,"settings");});
+  creatorRow(card,"monet color pick",sp.getString("monetpick","smart dominant"),
+    new String[]{"smart dominant","most used","primary","vibrant"},
+    v->{sp.edit().putString("monetpick",v).apply();monetRescan(true,false,"settings");});
+  creatorRow(card,"monet wallpaper",sp.getString("monettarget","home"),new String[]{"home","lock","both"},
+    v->{sp.edit().putString("monettarget",v).apply();monetRescan(true,false,"settings");});
   creatorRow(card,"monet intensity",sp.getInt("monetintensity",75)+"%",new String[]{"25","50","75","100"},
     v->sp.edit().putInt("monetintensity",Integer.parseInt(v)).apply());
   creatorRow(card,"animated background",sp.getString("bgpreset","aurora"),BG_PRESETS,

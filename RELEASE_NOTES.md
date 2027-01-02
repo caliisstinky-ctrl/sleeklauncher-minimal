@@ -1,3 +1,11 @@
+# SleekLauncher v9.1.1
+By Cali. Vibe coded with Muse.
+- **Monet now detects wallpaper changes automatically**: registers Android's wallpaper-colors listener (plus wallpaper-changed broadcast fallback), debounces the burst while colors settle, rescans, and applies the adjustment live to home/settings/theme creator/wallpaper/drawer without restarting the launcher. Changes made while SleekLauncher is in the background are picked up on return.
+- **Most-used color rescan**: uses Android's exact WallpaperColors color counts when the ROM exposes them; otherwise rescans Android's dominant representative colors (primary/secondary/tertiary, weighted) — modern Android blocks third-party launchers from reading the wallpaper bitmap itself, so no fake pixel count is claimed. Share % is shown only when exact counts were available. Pick how it chooses: **smart dominant** (default; most-used readable color, so a near-black background does not swallow the accent), **most used** (literal highest count), **primary**, or **vibrant**. Readout shows adjusted hex, most-used raw hex, and its share %.
+- New Monet options in Settings > Look and Theme Creator: auto-detect on/off (off = locked accent until manual re-scan), color pick, wallpaper target (home / lock / both), notify toast on update, and re-scan now. Included in theme save/export.
+- Neutral wallpapers stay neutral instead of inventing a hue; colorful dominant colors keep their hue with saturation/value lifted for AMOLED readability.
+- Installs over v9.1.0, same package/signer, settings/favorites kept, no INTERNET. Not device-tested yet.
+
 # SleekLauncher v9.1.0
 By Cali. Vibe coded with Muse.
 - Renamed to just **SleekLauncher** (app label; package unchanged so it installs over v9.0.0, settings/favorites kept).

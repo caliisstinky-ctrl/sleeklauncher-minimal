@@ -1,5 +1,5 @@
 # Nuage v0.6 video notes Dec 28 2026
-Vincent: "this is a FUCKING LAUNCHER" "Take dam good notes"
+Cali: "this is a FUCKING LAUNCHER" "Take dam good notes"
 Home: pure black AMOLED, huge serif clock 11:35 left, hairline, Monday Dec 28 mono spaced, massive empty space, bottom-center outlined phone-frame widget containing lowercase mono app list dialer/messages/edge canary/camera/photos/calendar/spotify/settings, no icons.
 Edit mode: grid overlay, menu pill top-left white, done pill top-right, home screen card widgets/wallpaper/settings serif lowercase, nuage v0.6 footer.
 Settings: top segmented look/home/drawer/system white selected, black cards hairline border, serif lowercase titles, mono spaced subtitles, motion & access, animations 8/8, e-ink mode, retro mode dither, system default home/language/replay/redo/report/privacy/start over wipe.
