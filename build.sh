@@ -24,7 +24,7 @@ if [ ! -f debug.keystore ]; then
 fi
 mkdir -p "$HOME/workspace/your_files"
 "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android \
-  --out "$HOME/workspace/your_files/sleeklauncher-v9.1.1.apk" "$OUT/aligned.apk"
-"$BT/apksigner" verify --verbose "$HOME/workspace/your_files/sleeklauncher-v9.1.1.apk"
-"$BT/aapt2" dump badging "$HOME/workspace/your_files/sleeklauncher-v9.1.1.apk" | head -8
-ls -l "$HOME/workspace/your_files/sleeklauncher-v9.1.1.apk"
+  --out "$HOME/workspace/your_files/sleeklauncher-v9.1.2.apk" "$OUT/aligned.apk"
+"$BT/apksigner" verify --verbose "$HOME/workspace/your_files/sleeklauncher-v9.1.2.apk"
+"$BT/aapt2" dump badging "$HOME/workspace/your_files/sleeklauncher-v9.1.2.apk" | head -8
+ls -l "$HOME/workspace/your_files/sleeklauncher-v9.1.2.apk"
