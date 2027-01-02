@@ -1,7 +1,7 @@
 package com.sleeklauncher.minimal;
 import android.app.*;import android.content.*;import android.content.pm.LauncherApps;import android.content.pm.ShortcutInfo;import android.content.pm.*;import android.graphics.*;import android.graphics.drawable.*;import android.os.*;import android.text.*;import android.view.*;import android.view.inputmethod.InputMethodManager;import android.widget.*;
 import java.util.*;import java.text.SimpleDateFormat;
-// Sleek Launcher Minimal v8.0.0 — original code. Calm structure Cali
+// Sleek Launcher v9.0.0 — original code. Calm structure Vincent
 // pointed at, refined to Sleek taste: Phantom Violet AMOLED, violet glass
 // hairlines, pink micro-dot, serif+mono lowercase, huge clock, phone-frame list.
 public class MainActivity extends Activity{
@@ -10,7 +10,7 @@ public class MainActivity extends Activity{
  long lastMenuAt=0;int settingsScrollY=0;Handler clockH=new Handler(Looper.getMainLooper());
  Runnable clockTick=()->{if(screen.equals("home"))showHome();};
  int W=0xFFFFFFFF,DIM=0xFFCDBFF2,FAINT=0xFF9A8AC7,LINE=0xFF4A3578,CARD=0xFF120A24,VIOLET=0xFFA855F7,DEEP=0xFF6D28D9,PINK=0xFFFF4FA3,GLASS=0x261A0B26;Typeface POP;
- protected void onCreate(Bundle b){super.onCreate(b);sp=getSharedPreferences("sleek2",0);
+ protected void onCreate(Bundle b){super.onCreate(b);sp=getSharedPreferences("sleek2",0);boolean freshInstall=sp.getAll().isEmpty();
   if(!sp.getBoolean("v7nuage",false))sp.edit().putBoolean("v7nuage",true).putBoolean("onboarded",true)
    .putString("mode","nuage").putBoolean("icons",false).putBoolean("frosted",false).putBoolean("showwidgets",false)
    .putBoolean("scribble_enabled",false).putBoolean("homerail",false).putBoolean("dock",false)
@@ -25,6 +25,19 @@ public class MainActivity extends Activity{
    .putString("homestyle",sp.getString("homestyle","frame"))
    .putString("drawerstyle",sp.getString("drawerstyle","list")).apply();
   if(!sp.getBoolean("v80fire",false))sp.edit().putBoolean("v80fire",true).putBoolean("dock",true).putBoolean("glance",true).putBoolean("searchpill",true).apply();
+  if(!sp.getBoolean("v90sleek",false)){SharedPreferences.Editor e9=sp.edit();e9.putBoolean("v90sleek",true);
+   if(freshInstall)e9.putString("homestyle","normal").putString("preset","Default Normal 6x6")
+     .putInt("gridcols",6).putInt("gridrows",6).putInt("iconsize",46).putBoolean("showlabels",true)
+     .putBoolean("dock",true).putBoolean("searchpill",true).putBoolean("glance",false)
+     .putInt("clocksize",56).putString("clockstyle","inline").putString("bgpreset","aurora").putInt("bgintensity",40);
+   e9.putString("bgpreset",sp.getString("bgpreset","aurora")).putInt("bgintensity",sp.getInt("bgintensity",55))
+     .putInt("bgspeed",sp.getInt("bgspeed",100)).putString("toastpreset",sp.getString("toastpreset","sleek slide"))
+     .putBoolean("toastanimated",sp.getBoolean("toastanimated",true)).putInt("toastduration",sp.getInt("toastduration",2200))
+     .putInt("gridcols",sp.getInt("gridcols",6)).putInt("gridrows",sp.getInt("gridrows",6))
+     .putInt("iconsize",sp.getInt("iconsize",46)).putBoolean("showlabels",sp.getBoolean("showlabels",true))
+     .putString("clockstyle",sp.getString("clockstyle","inline"))
+     .putBoolean("scribble_auto",sp.getBoolean("scribble_auto",true))
+     .putInt("scribblewidth",sp.getInt("scribblewidth",5)).apply();}
   try{POP=Typeface.createFromAsset(getAssets(),"fonts/poppins_regular.ttf");}catch(Exception e){POP=Typeface.SANS_SERIF;}
   loadApps();showHome();}
  void loadApps(){apps.clear();PackageManager pm=getPackageManager();Intent in=new Intent(Intent.ACTION_MAIN);in.addCategory(Intent.CATEGORY_LAUNCHER);
@@ -57,7 +70,7 @@ public class MainActivity extends Activity{
  GradientDrawable outline(int fill,int stroke,int radius){GradientDrawable g=new GradientDrawable();g.setColor(fill);g.setCornerRadius(dp(radius));g.setStroke(Math.max(1,dp(1)),stroke);return g;}
  GradientDrawable glass(int radius){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xE61A0B26,0xE60D0618});g.setCornerRadius(dp(radius));g.setStroke(Math.max(1,dp(1)),LINE);return g;}
  GradientDrawable gradPill(){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{PINK,VIOLET,DEEP});g.setCornerRadius(dp(28));return g;}
- void setRoot(View v){FrameLayout root=new FrameLayout(this);
+ void setRoot(View v){FrameLayout root=new FrameLayout(this);rootView=root;
   GradientDrawable gbg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
    new int[]{Color.BLACK,Color.BLACK,0xFF120826});root.setBackground(gbg);root.addView(v,new FrameLayout.LayoutParams(-1,-1));
   if(sp.getBoolean("retro",false))root.addView(new DitherView(this),new FrameLayout.LayoutParams(-1,-1));
@@ -78,7 +91,7 @@ public class MainActivity extends Activity{
      sp.edit().putBoolean("focusok_"+a.pkg,true).apply();launch(a);sp.edit().putBoolean("focusok_"+a.pkg,false).apply();},3000)).show();return;}
   sp.edit().putInt("count_"+a.pkg,sp.getInt("count_"+a.pkg,0)+1).putLong("last_"+a.pkg,System.currentTimeMillis()).apply();
   try{Intent i=new Intent();i.setClassName(a.pkg,a.cls);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);}
-  catch(Exception e){Toast.makeText(this,"can't open "+low(a),0).show();}}
+  catch(Exception e){sleekToast("can't open "+low(a));}}
  List<App> favs(){List<App> f=new ArrayList<>();String ord=sp.getString("favorder","");
   if(!ord.isEmpty())for(String pkg:ord.split(","))for(App a:apps)if(a.pkg.equals(pkg)&&fav(a)&&!hidden(a)&&!f.contains(a))f.add(a);
   for(App a:apps)if(fav(a)&&!hidden(a)&&!f.contains(a))f.add(a);
@@ -102,10 +115,24 @@ public class MainActivity extends Activity{
   else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
   if(sp.getBoolean("hidestatus",false))getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
   else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-  FrameLayout wrap=new FrameLayout(this);if(!sp.getBoolean("wallpaper_visible",false))wrap.setBackgroundColor(bg());
-  LinearLayout l=col();l.setPadding(dp(28+elI("clock","x",0)),dp(64+elI("clock","y",0)),dp(28),dp(18));
+  FrameLayout wrap=new FrameLayout(this);
+  if(sp.getBoolean("wallpaper_visible",false)){}
+  else if(sp.getString("bgpreset","aurora").equals("off"))wrap.setBackgroundColor(bg());
+  else wrap.addView(new AnimatedBgView(this),new FrameLayout.LayoutParams(-1,-1));
+  LinearLayout l=col();l.setPadding(dp(28+elI("clock","x",0)),dp(sp.getBoolean("statusicons",true)?34:64),dp(28),dp(18));
+  if(sp.getBoolean("statusicons",true))l.addView(statusIconsRow());
   String time=new SimpleDateFormat(sp.getBoolean("clock24",false)?"HH:mm":"h:mm",Locale.US).format(new Date());
-  if(sp.getBoolean("showclock",true)){TextView clock=serif(elS("clock","label","").isEmpty()?time:elS("clock","label",""),sp.getInt("clocksize",76),W);
+  if(sp.getBoolean("showclock",true)&&sp.getString("clockstyle","inline").equals("stacked")){
+   String hh=new SimpleDateFormat(sp.getBoolean("clock24",false)?"HH":"h",Locale.US).format(new Date());
+   String mm=new SimpleDateFormat("mm",Locale.US).format(new Date());
+   TextView c1=serif(hh,sp.getInt("clocksize",88),W);c1.setPadding(dp(28),0,0,0);
+   c1.setOnLongClickListener(v->{showHomeMenu();return true;});l.addView(c1);
+   TextView c2=serif(mm,sp.getInt("clocksize",88),W);c2.setPadding(dp(28),0,0,0);
+   c2.setOnLongClickListener(v->{showHomeMenu();return true;});l.addView(c2);
+   LinearLayout hr=row();hr.setPadding(0,dp(14),0,dp(12));View line=hair(elColor("hairline",VIOLET));
+   int lw=(int)(getResources().getDisplayMetrics().widthPixels*sp.getInt("linew",62)/100f);
+   hr.addView(line,new LinearLayout.LayoutParams(lw,Math.max(1,dp(1))));l.addView(hr);}
+  else if(sp.getBoolean("showclock",true)){TextView clock=serif(elS("clock","label","").isEmpty()?time:elS("clock","label",""),sp.getInt("clocksize",76),W);
    applyEl(clock,"clock",sp.getInt("clocksize",76),W,"serif");
    clock.setPadding(dp(28),0,0,0);clock.setOnLongClickListener(v->{showHomeMenu();return true;});l.addView(clock);
    LinearLayout hr=row();hr.setPadding(0,dp(14),0,dp(12));View line=hair(elColor("hairline",VIOLET));line.setAlpha(elI("hairline","opacity",100)/100f);
@@ -127,9 +154,15 @@ public class MainActivity extends Activity{
   if(hs.equals("terminal"))l.addView(terminalHome());
   else if(hs.equals("grid"))l.addView(gridHome());
   else if(hs.equals("list"))l.addView(listHome());
+  else if(hs.equals("normal"))l.addView(normalHome());
+  else if(hs.equals("minimal"))l.addView(minimalHome());
+  else if(hs.equals("mango"))l.addView(mangoHome());
+  else if(hs.equals("tiling"))l.addView(tilingHome());
+  else if(hs.equals("facets"))l.addView(facetsHome());
   else if(sp.getBoolean("widget_applist",true))l.addView(phoneFrame());
   else{TextView all=mono("all apps  ›",15,DIM);all.setGravity(Gravity.CENTER);all.setPadding(0,dp(16),0,dp(16));
    all.setOnClickListener(v->showDrawer());l.addView(all);}
+  if(sp.getBoolean("scribble_home",false))l.addView(scribbleZone(110,"home"));
   if(sp.getBoolean("glance",true)){LinearLayout g=row();g.setBackground(glass(24));g.setPadding(dp(18),dp(14),dp(18),dp(14));
    LinearLayout.LayoutParams gl=new LinearLayout.LayoutParams(-1,-2);gl.topMargin=dp(14);g.setLayoutParams(gl);
    TextView gt=sans("✦  "+batteryPct()+"%  ·  "+apps.size()+" apps",13,DIM);g.addView(gt,new LinearLayout.LayoutParams(0,-2,1f));
@@ -330,7 +363,7 @@ public class MainActivity extends Activity{
      else showSettings("look");});
    card.addView(r);}
   card.addView(hair(LINE));
-  TextView foot=mono("sleek  v8.0.0",11,FAINT);foot.setPadding(dp(18),dp(12),dp(18),dp(14));foot.setLetterSpacing(0.08f);
+  TextView foot=mono("sleek  v9.0.0",11,FAINT);foot.setPadding(dp(18),dp(12),dp(18),dp(14));foot.setLetterSpacing(0.08f);
   card.addView(foot);l.addView(card,1);}
  // ---------- widgets picker ----------
  void showWidgets(){screen="widgets";FrameLayout wrap=new FrameLayout(this);wrap.setBackgroundColor(bg());
@@ -342,7 +375,7 @@ public class MainActivity extends Activity{
   sub.setPadding(0,dp(10),0,dp(4));l.addView(sub);
   LinearLayout tabs=row();tabs.setPadding(0,dp(10),0,dp(6));
   TextView t1=pill("sleek",true);tabs.addView(t1);
-  TextView t2=pill("mail",false);t2.setOnClickListener(v->Toast.makeText(this,"no mail widgets — sleek set only",0).show());
+  TextView t2=pill("mail",false);t2.setOnClickListener(v->sleekToast("no mail widgets — sleek set only"));
   LinearLayout.LayoutParams tlp=new LinearLayout.LayoutParams(-2,-2);tlp.leftMargin=dp(8);tabs.addView(t2,tlp);l.addView(tabs);
   String[][] defs={{"applist","app list","5 × 6"},{"clockdate","clock / date","5 × 3"},
    {"specs","device specs","5 × 4"},{"screentime","screen time","8 × 5"},
@@ -411,6 +444,7 @@ public class MainActivity extends Activity{
   if(drawerList.isEmpty()){TextView em=mono(query.isEmpty()?"nothing here yet":"no match for \""+query+"\" — try initials",13,DIM);
    em.setGravity(Gravity.CENTER);body.addView(em,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));}
   l.addView(body,new LinearLayout.LayoutParams(-1,0,1f));
+  if(sp.getBoolean("scribble_drawer",false))l.addView(scribbleZone(90,"drawer"));
   LinearLayout foot=row();foot.setPadding(0,dp(8),dp(12),0);
   TextView home=mono("← home",13,DIM);home.setOnClickListener(v->showHome());foot.addView(home);
   Space sp2=new Space(this);foot.addView(sp2,new LinearLayout.LayoutParams(0,-2,1f));
@@ -522,36 +556,36 @@ public class MainActivity extends Activity{
    else if(w==9)forceStop(a);
    else if(w==10){boolean sys=false;try{sys=(getPackageManager().getApplicationInfo(a.pkg,0).flags
       &ApplicationInfo.FLAG_SYSTEM)!=0;}catch(Exception ex){}
-     if(sys){Toast.makeText(this,"system app — disable it in app info",1).show();
+     if(sys){sleekToast("system app — disable it in app info");
       startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
        android.net.Uri.parse("package:"+a.pkg)));}
      else try{startActivity(new Intent(Intent.ACTION_DELETE,android.net.Uri.parse("package:"+a.pkg)));}
-      catch(Exception ex){Toast.makeText(this,"uninstall unavailable",0).show();}}});}
+      catch(Exception ex){sleekToast("uninstall unavailable");}}});}
  void refreshScreen(){if(screen.equals("drawer"))showDrawer();else if(screen.equals("editfav"))editFavorites();else showHome();}
  void splitScreen(App a){try{Intent i=new Intent();i.setClassName(a.pkg,a.cls);
     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT|Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
     ActivityOptions o=ActivityOptions.makeBasic();
     int h=getResources().getDisplayMetrics().heightPixels,w2=getResources().getDisplayMetrics().widthPixels;
     o.setLaunchBounds(new Rect(0,h/2,w2,h));startActivity(i,o.toBundle());
-    Toast.makeText(this,"split: "+low(a)+" (bottom half if supported)",0).show();}
-   catch(Exception ex){Toast.makeText(this,"split not supported for "+low(a),0).show();launch(a);}}
+    sleekToast("split: "+low(a)+" (bottom half if supported)");}
+   catch(Exception ex){sleekToast("split not supported for "+low(a));launch(a);}}
  void forceStop(App a){new Thread(()->{boolean ok=false;
    try{java.lang.Process pr=Runtime.getRuntime().exec(new String[]{"su","-c","am force-stop "+a.pkg});
      ok=pr.waitFor()==0;}catch(Exception ex){}
-   boolean f=ok;runOnUiThread(()->{if(f)Toast.makeText(this,"force-stopped "+low(a),0).show();
-     else{Toast.makeText(this,"root unavailable — opening app info to force stop",1).show();
+   boolean f=ok;runOnUiThread(()->{if(f)sleekToast("force-stopped "+low(a));
+     else{sleekToast("root unavailable — opening app info to force stop");
       startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
         android.net.Uri.parse("package:"+a.pkg)));}});}).start();}
  void appShortcuts(App a){try{LauncherApps la=(LauncherApps)getSystemService(LAUNCHER_APPS_SERVICE);
     LauncherApps.ShortcutQuery q=new LauncherApps.ShortcutQuery();q.setPackage(a.pkg);
     q.setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC|LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST|LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED);
     List<ShortcutInfo> list=la.getShortcuts(q,android.os.Process.myUserHandle());
-    if(list==null||list.isEmpty()){Toast.makeText(this,"no shortcuts for "+low(a),0).show();return;}
+    if(list==null||list.isEmpty()){sleekToast("no shortcuts for "+low(a));return;}
     String[] names=new String[list.size()];
     for(int i=0;i<list.size();i++)names[i]=String.valueOf(list.get(i).getShortLabel());
     menuDialog(low(a)+" shortcuts",names,w->{
-      try{la.startShortcut(list.get(w),null,null);}catch(Exception ex){Toast.makeText(this,"shortcut failed",0).show();}});}
-   catch(Exception ex){Toast.makeText(this,"shortcuts unavailable: "+ex.getClass().getSimpleName(),0).show();}}
+      try{la.startShortcut(list.get(w),null,null);}catch(Exception ex){sleekToast("shortcut failed");}});}
+   catch(Exception ex){sleekToast("shortcuts unavailable: "+ex.getClass().getSimpleName());}}
  // ---------- singular customization ----------
  void showElements(){screen="elements";ScrollView sv=new ScrollView(this);
   LinearLayout l=col();l.setPadding(dp(22),dp(56),dp(22),dp(24));l.setBackgroundColor(bg());sv.addView(l);
@@ -643,11 +677,11 @@ public class MainActivity extends Activity{
   setRoot(sv);}
  // ---------- home long-press menu ----------
  void showHomeMenu(){if(System.currentTimeMillis()-lastMenuAt<700)return;lastMenuAt=System.currentTimeMillis();
-  if(sp.getBoolean("lockhome",false)){Toast.makeText(this,"home locked",0).show();return;}
+  if(sp.getBoolean("lockhome",false)){sleekToast("home locked");return;}
   LinearLayout card=col();card.setBackground(outline(CARD,VIOLET,24));card.setPadding(dp(20),dp(18),dp(20),dp(14));
   TextView head=mono("home screen",12,DIM);head.setLetterSpacing(0.1f);card.addView(head);
   TextView ttl=serif("sleek",28,W);ttl.setPadding(0,dp(4),0,dp(12));card.addView(ttl);
-  String[][] tiles={{"✦","customize"},{"▦","widgets"},{"▣","wallpaper"},{"◎","settings"},{"★","shortcuts"},{"✎","gestures"}};
+  String[][] tiles={{"✦","customize"},{"◈","presets"},{"🎨","theme creator"},{"▦","widgets"},{"▣","wallpaper"},{"◎","settings"},{"★","shortcuts"},{"✎","scribble"},{"💬","toast"},{"⌂","layout"},{"⚙","gestures"},{"▤","facets"}};
   AlertDialog dlg=new AlertDialog.Builder(this).setView(card).create();
   for(int i=0;i<tiles.length;i+=2){LinearLayout r=row();
    for(int j=i;j<Math.min(i+2,tiles.length);j++){String[] t=tiles[j];
@@ -658,11 +692,15 @@ public class MainActivity extends Activity{
     tile.setOnClickListener(v->{dlg.dismiss();
       if(t[1].equals("customize"))showElements();else if(t[1].equals("widgets"))showWidgets();
       else if(t[1].equals("wallpaper"))showWallpapers();else if(t[1].equals("settings"))showSettings("look");
+      else if(t[1].equals("presets"))showPresets();else if(t[1].equals("theme creator"))showThemeCreator();
+      else if(t[1].equals("scribble"))showScribbleSetup();else if(t[1].equals("toast"))showToastPresets();
+      else if(t[1].equals("layout"))showSettings("home");
+      else if(t[1].equals("facets")){sp.edit().putString("homestyle","facets").apply();showHome();}
       else if(t[1].equals("shortcuts"))showShortcuts();else showSettings("home");});
     r.addView(tile);}
    card.addView(r);}
   LinearLayout chips=row();chips.setPadding(0,dp(10),0,0);
-  for(String hs:new String[]{"frame","list","grid","terminal"}){TextView ch=pill(hs,hs.equals(sp.getString("homestyle","frame")));
+  for(String hs:new String[]{"normal","minimal","mango","tiling"}){TextView ch=pill(hs,hs.equals(sp.getString("homestyle","frame")));
    ch.setTextSize(12);ch.setPadding(dp(12),dp(6),dp(12),dp(6));
    ch.setOnClickListener(v->{sp.edit().putString("homestyle",hs).apply();dlg.dismiss();showHome();});
    LinearLayout.LayoutParams cl2=new LinearLayout.LayoutParams(-2,-2);cl2.rightMargin=dp(6);chips.addView(ch,cl2);}
@@ -673,7 +711,7 @@ public class MainActivity extends Activity{
    ch.setOnClickListener(v->{sp.edit().putString("drawerstyle",ds.startsWith("grid")?"grid":"list").apply();dlg.dismiss();showDrawer();});
    LinearLayout.LayoutParams cl3=new LinearLayout.LayoutParams(-2,-2);cl3.rightMargin=dp(6);chips2.addView(ch,cl3);}
   card.addView(chips2);
-  TextView foot=mono("sleek  v8.0.0  ·  hold empty home = this menu",11,FAINT);
+  TextView foot=mono("sleek  v9.0.0  ·  hold empty home = this menu",11,FAINT);
   foot.setPadding(0,dp(12),0,dp(4));card.addView(foot);
   dlg.show();
   if(dlg.getWindow()!=null){dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -684,12 +722,16 @@ public class MainActivity extends Activity{
   LinearLayout l=col();l.setPadding(dp(20),dp(52),dp(20),dp(32));l.setBackgroundColor(bg());sv.addView(l);
   LinearLayout head=row();TextView back=pill("←",false);back.setOnClickListener(v->showHome());head.addView(back);
   head.addView(serif("  settings",34,W),new LinearLayout.LayoutParams(0,-2,1f));
-  TextView search=pill("⌕ jump",false);search.setOnClickListener(v->menuDialog("jump to",new String[]{"look","home + gestures","drawer","system","customize elements","favorites","shortcuts","widgets","wallpaper"},w->{String[] d={"look","home","drawer","system"};if(w<4)showSettings(d[w]);else if(w==4)showElements();else if(w==5)editFavorites();else if(w==6)showShortcuts();else if(w==7)showWidgets();else showWallpapers();}));head.addView(search);l.addView(head);
+  TextView search=pill("⌕ jump",false);search.setOnClickListener(v->menuDialog("jump to",new String[]{"look","home + gestures","drawer","themes + presets","scribble","system","customize elements","favorites","shortcuts","widgets","wallpaper","toast presets","theme creator"},w->{String[] d={"look","home","drawer","themes","scribble","system"};if(w<6)showSettings(d[w]);else if(w==6)showElements();else if(w==7)editFavorites();else if(w==8)showShortcuts();else if(w==9)showWidgets();else if(w==10)showWallpapers();else if(w==11)showToastPresets();else showThemeCreator();}));head.addView(search);l.addView(head);
   // segmented look/home/drawer/system
   LinearLayout seg=row();seg.setBackground(outline(GLASS,LINE,26));seg.setPadding(dp(4),dp(4),dp(4),dp(4));
   LinearLayout.LayoutParams sl=new LinearLayout.LayoutParams(-1,-2);sl.topMargin=dp(18);seg.setLayoutParams(sl);
-  for(String tb:new String[]{"look","home","drawer","system"}){
-   TextView c=mono(tb,14,W);c.setGravity(Gravity.CENTER);c.setPadding(0,dp(10),0,dp(10));
+  java.util.List<String> tabList=new ArrayList<>(java.util.Arrays.asList("look","home","drawer","themes","scribble","system"));
+  if(rootDetected())tabList.add("root");
+  for(String tb:tabList){
+   String tabIcon=tb.equals("look")?"◐":tb.equals("home")?"⌂":tb.equals("drawer")?"▦":
+     tb.equals("themes")?"🎨":tb.equals("scribble")?"✎":tb.equals("root")?"♛":"⚙";
+   TextView c=mono(tabIcon+"\n"+tb,11,W);c.setGravity(Gravity.CENTER);c.setPadding(0,dp(8),0,dp(8));
    if(tb.equals(tab))c.setBackground(gradPill());
    c.setOnClickListener(v->{settingsScrollY=0;showSettings(tb);});
    seg.addView(c,new LinearLayout.LayoutParams(0,-2,1f));}
@@ -719,10 +761,37 @@ public class MainActivity extends Activity{
    toggleRow(card,"glance card","battery + app count glass card","glance",true);
    toggleRow(card,"search pill","glass search pill on home","searchpill",true);
    toggleRow(card,"pink micro-dot","tiny, next to date","pinkdot",true);
+   sectionIn(card,"status icons + clock");
+   toggleRow(card,"custom status icons","battery + wifi on home, hold to edit","statusicons",true);
+   choiceRow(card,"battery icon","pill · ring · bar · segmented…","batterystyle",BATTERY_STYLES,
+     v->sp.edit().putString("batterystyle",v).apply());
+   choiceRow(card,"wifi icon","arcs · bars · dot · text","wifistyle",WIFI_STYLES,
+     v->sp.edit().putString("wifistyle",v).apply());
+   choiceRow(card,"status position","left · right","statuspos",new String[]{"right","left"},
+     v->sp.edit().putString("statuspos",v).apply());
+   toggleRow(card,"clock in status row","small time next to icons","statusclock",false);
+   navRow(card,"clock + date presets",CLOCK_PRESETS.length+" presets · stacked · mono · huge…",()->showClockPresets());
+   sectionIn(card,"animated background + toast");
+   choiceRow(card,"animated background","aurora · wireframe · starfield…","bgpreset",BG_PRESETS,
+     v->sp.edit().putString("bgpreset",v).apply());
+   intRow(card,"background intensity","percent","bgintensity",new int[]{20,40,55,75,100});
+   intRow(card,"background speed","percent","bgspeed",new int[]{40,70,100,140,200});
+   navRow(card,"toast presets",TOAST_PRESETS.length+" animated + calm, tap to preview",()->showToastPresets());
+   toggleRow(card,"toast animation","off = calm fade only","toastanimated",true);
+   intRow(card,"toast duration","ms","toastduration",new int[]{1400,2200,3200,4500});
+   navRow(card,"presets","14 full layouts",()->showPresets());
+   navRow(card,"theme creator","live preview + 3 slots",()->showThemeCreator());
    navRow(card,"customize each element","size · position · color · font · opacity · shape · label · icon",()->showElements());
   }else if(tab.equals("home")){
-   choiceRow(card,"home style","frame · list a–z · grid glass · terminal","homestyle",
-     new String[]{"frame","list","grid","terminal"},v->sp.edit().putString("homestyle",v).apply());
+   choiceRow(card,"home style","normal 6×6 · minimal · mango · tiling · facets…","homestyle",
+     new String[]{"normal","minimal","mango","tiling","facets","frame","list","grid","terminal"},v->sp.edit().putString("homestyle",v).apply());
+   navRow(card,"presets","14 full layouts, never locked",()->showPresets());
+   intRow(card,"grid columns","normal layout","gridcols",new int[]{4,5,6,7});
+   intRow(card,"grid rows","normal layout","gridrows",new int[]{4,5,6,7,8});
+   intRow(card,"icon size","dp","iconsize",new int[]{34,40,46,54,62});
+   toggleRow(card,"icon labels","under grid icons","showlabels",true);
+   choiceRow(card,"clock style","inline · stacked 12/50 · mono","clockstyle",
+     new String[]{"inline","stacked","mono"},v->sp.edit().putString("clockstyle",v).apply());
    toggleRow(card,"icons next to favorites","real app icons on home list","favicons",false);
    toggleRow(card,"show clock","huge Poppins","showclock",true);
    toggleRow(card,"show date","Poppins under hairline","showdate",true);
@@ -773,19 +842,198 @@ public class MainActivity extends Activity{
    navRow(card,"open drawer","see it",()->showDrawer());
    navRow(card,"unhide all apps","bring everything back",()->{
      SharedPreferences.Editor e=sp.edit();for(App a:apps)e.remove("hide_"+a.pkg);e.apply();
-     Toast.makeText(this,"unhidden",0).show();});
+     sleekToast("unhidden");});
+  }else if(tab.equals("themes")){
+   navRow(card,"presets","14 full layouts · Default Normal 6×6 · Minimal · Tiling…",()->showPresets());
+   navRow(card,"theme creator","live preview · accent · background · grid · toast · 3 slots",()->showThemeCreator());
+   navRow(card,"toast presets",TOAST_PRESETS.length+" presets, animated + calm",()->showToastPresets());
+   choiceRow(card,"animated background","behind home, smooth loop","bgpreset",BG_PRESETS,
+     v->sp.edit().putString("bgpreset",v).apply());
+   intRow(card,"background intensity","percent","bgintensity",new int[]{20,40,55,75,100});
+   intRow(card,"background speed","percent","bgspeed",new int[]{40,70,100,140,200});
+   sectionIn(card,"simple themes (recolor only)");
+   choiceRow(card,"accent","one accent, never a flood","accentname",
+     new String[]{"violet","pink","cyan","teal","lime","coral","white"},v->{
+       int c=v.equals("pink")?PINK:v.equals("cyan")?0xFF22D3EE:v.equals("teal")?0xFF2DD4BF
+         :v.equals("lime")?0xFFA3E635:v.equals("coral")?0xFFFF7A59:v.equals("white")?W:VIOLET;
+       sp.edit().putString("accentname",v).putInt("accent",c).apply();});
+   toggleRow(card,"pure black","AMOLED","pureblack",true);
+   toggleRow(card,"pink micro-dot","tiny, next to date","pinkdot",true);
+   navRow(card,"customize each element","size · position · color · font · opacity · shape",()->showElements());
+   navRow(card,"wallpaper","gradients + system picker",()->showWallpapers());
+  }else if(tab.equals("scribble")){
+   navRow(card,"scribble setup","shortcuts · zones · heads-up",()->showScribbleSetup());
+   toggleRow(card,"show on home","drawing zone at bottom of home","scribble_home",false);
+   toggleRow(card,"show on app drawer","drawing zone at bottom of drawer","scribble_drawer",false);
+   toggleRow(card,"auto-open on lift","recognize when finger lifts","scribble_auto",true);
+   toggleRow(card,"gesture drawing","swipes can open scribble","scribble_enabled",false);
+   intRow(card,"stroke width","dp","scribblewidth",new int[]{3,5,7,10});
+   choiceRow(card,"stroke color","ink","scribblecolorname",new String[]{"sky","pink","violet","lime","white"},
+     v->sp.edit().putString("scribblecolorname",v).putInt("scribblecolor",
+       v.equals("pink")?PINK:v.equals("violet")?VIOLET:v.equals("lime")?0xFFA3E635:v.equals("white")?W:0xFF93C5FD).apply());
+   navRow(card,"draw now","full-screen canvas",()->showScribble());
+   navRow(card,"add shortcut","draw symbol → app/action",()->showScribbleAdd());
+  }else if(tab.equals("root")){
+   sectionIn(card,"root · resurrection remix / custom rom");
+   navRow(card,"root status","su -c id · tap to test",()->runRoot("root","id"));
+   navRow(card,"open SleekGisk / Magisk","root manager",()->{
+     try{getPackageManager().getPackageInfo("com.sleekmagisk.app",0);openPkg("com.sleekmagisk.app","SleekGisk");}
+     catch(Exception e){openPkg("com.topjohnwu.magisk","Magisk");}});
+   navRow(card,"RR / Lineage parts","custom rom settings",()->{
+     String[] cands={"org.lineageos.lineageparts","com.resurrection.remix","org.resurrectionremix.settings"};
+     boolean opened=false;
+     for(String pk:cands){Intent i=getPackageManager().getLaunchIntentForPackage(pk);
+       if(i!=null){startActivity(i);opened=true;break;}}
+     if(!opened)try{startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));}
+       catch(Exception e){sleekToast("rom settings not found");}});
+   sectionIn(card,"power");
+   navRow(card,"reboot","normal reboot",()->confirmRoot("reboot","Reboot now?","reboot"));
+   navRow(card,"reboot recovery","OrangeFox / TWRP / stock",()->confirmRoot("recovery","Reboot to recovery?","reboot recovery"));
+   navRow(card,"reboot bootloader","fastboot",()->confirmRoot("bootloader","Reboot to bootloader?","reboot bootloader"));
+   navRow(card,"soft reboot","restart system server only",()->confirmRoot("soft reboot","Soft reboot?","setprop ctl.restart zygote"));
+   sectionIn(card,"system tweaks");
+   choiceRow(card,"animation scale","window/transition/animator","animscale",new String[]{"0.5","1","1.5","off"},
+     v->{String val=v.equals("off")?"0":v;
+       runRoot("animation scale","settings put global window_animation_scale "+val+
+         "; settings put global transition_animation_scale "+val+
+         "; settings put global animator_duration_scale "+val);});
+   choiceRow(card,"immersive mode","hide status/nav bars","immersive",new String[]{"off","status","nav","both"},
+     v->{String val=v.equals("off")?"null":v.equals("status")?"immersive.status=*":
+         v.equals("nav")?"immersive.navigation=*":"immersive.full=*";
+       runRoot("immersive","settings put global policy_control "+val);});
+   navRow(card,"trim caches","pm trim-caches 999G",()->runRoot("trim caches","pm trim-caches 999999999999"));
+   navRow(card,"screenshot to Download","screencap via root",()->runRoot("screenshot",
+     "screencap -p /sdcard/Download/sleek-shot-$(date +%s).png"));
+   navRow(card,"dump logcat","Download/sleek-logcat.txt",()->runRoot("logcat",
+     "logcat -d > /sdcard/Download/sleek-logcat.txt"));
+   navRow(card,"backup launcher prefs","Download/sleek-launcher-prefs.xml",()->runRoot("backup",
+     "cp /data/data/com.sleeklauncher.minimal/shared_prefs/sleek2.xml /sdcard/Download/sleek-launcher-prefs.xml"));
+   sectionIn(card,"kernel / selinux");
+   navRow(card,"cpu governor info","current governor",()->runRoot("governor",
+     "cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"));
+   choiceRow(card,"set cpu governor","all cores · confirm first","governor",
+     new String[]{"schedutil","performance","powersave","ondemand"},
+     v->confirmRoot("governor","Set CPU governor to "+v+" on all cores?",
+       "for f in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do echo "+v+" > $f; done"));
+   navRow(card,"selinux status","getenforce",()->runRoot("selinux","getenforce"));
+   choiceRow(card,"selinux mode","permissive is less safe","selinuxmode",new String[]{"enforcing","permissive"},
+     v->confirmRoot("selinux","Set SELinux "+v+"?","setenforce "+(v.equals("permissive")?"0":"1")));
+
+   sectionIn(card,"display (root)");
+   choiceRow(card,"peak refresh rate","force 60 / 90 / 120Hz","peakrefresh",new String[]{"60","90","120","auto"},
+     v->runRoot("refresh rate",v.equals("auto")
+       ?"settings delete system peak_refresh_rate; settings delete system min_refresh_rate"
+       :"settings put system peak_refresh_rate "+v+".0; settings put system min_refresh_rate "+v+".0"));
+   toggleRow(card,"disable HW overlays","fix compositor glitches · resets on reboot","hwoverlays",false);
+   navRow(card,"apply HW overlay setting","service call SurfaceFlinger 1008",()->runRoot("HW overlays",
+     "service call SurfaceFlinger 1008 i32 "+(sp.getBoolean("hwoverlays",false)?"1":"0")));
+   choiceRow(card,"font scale","system-wide","fontscale",new String[]{"0.85","1.0","1.15","1.3"},
+     v->runRoot("font scale","settings put system font_scale "+v));
+   choiceRow(card,"screen timeout","ms","screentimeout",new String[]{"30000","60000","120000","600000","2147483647"},
+     v->runRoot("screen timeout","settings put system screen_off_timeout "+v));
+   toggleRow(card,"stay awake plugged in","developer option","stayawake",false);
+   navRow(card,"apply stay awake","settings put global stay_on_while_plugged_in",()->runRoot("stay awake",
+     "settings put global stay_on_while_plugged_in "+(sp.getBoolean("stayawake",false)?"3":"0")));
+   choiceRow(card,"density (dpi)","wm density · reset = stock","density",new String[]{"reset","360","400","440","480"},
+     v->confirmRoot("density","Set density "+v+"? UI will resize.","wm density "+v));
+   navRow(card,"reset display size+density","wm size/density reset",()->runRoot("display reset","wm size reset; wm density reset"));
+   sectionIn(card,"network (root)");
+   navRow(card,"wifi on/off","svc wifi",()->menuDialog("wifi",new String[]{"enable","disable"},
+     w->runRoot("wifi","svc wifi "+(w==0?"enable":"disable"))));
+   navRow(card,"mobile data on/off","svc data",()->menuDialog("mobile data",new String[]{"enable","disable"},
+     w->runRoot("data","svc data "+(w==0?"enable":"disable"))));
+   navRow(card,"airplane mode","settings + broadcast",()->menuDialog("airplane",new String[]{"on","off"},
+     w->runRoot("airplane","settings put global airplane_mode_on "+(w==0?"1":"0")+
+       "; am broadcast -a android.intent.action.AIRPLANE_MODE --ez state "+(w==0?"true":"false"))));
+   choiceRow(card,"private DNS","off · auto · cloudflare · google","privatedns",
+     new String[]{"off","auto","cloudflare","google"},v->runRoot("private DNS",
+       v.equals("off")?"settings put global private_dns_mode off":
+       v.equals("auto")?"settings put global private_dns_mode opportunistic":
+       "settings put global private_dns_mode hostname; settings put global private_dns_specifier "+
+         (v.equals("cloudflare")?"one.one.one.one":"dns.google")));
+   navRow(card,"captive portal off","no connectivity checks",()->runRoot("captive portal",
+     "settings put global captive_portal_mode 0"));
+   navRow(card,"flush DNS / restart netd","ndc resolver flushdefaultif",()->runRoot("dns flush",
+     "ndc resolver flushdefaultif || cmd connectivity flush-dns-cache || true"));
+   sectionIn(card,"performance (root)");
+   navRow(card,"drop caches","sync + drop_caches",()->runRoot("drop caches","sync; echo 3 > /proc/sys/vm/drop_caches"));
+   navRow(card,"fstrim data+cache","trim flash storage",()->runRoot("fstrim","fstrim -v /data; fstrim -v /cache || true"));
+   navRow(card,"dexopt all apps","cmd package compile -a · slow",()->confirmRoot("dexopt",
+     "Compile all apps? Can take minutes, phone may lag.","cmd package compile -a -m speed-profile -f"));
+   navRow(card,"clear all app caches","pm trim-caches",()->runRoot("clear caches","pm trim-caches 999999999999"));
+   choiceRow(card,"GPU renderer","skiagl / skiavk · reboot to apply","gpurenderer",new String[]{"skiagl","skiavk"},
+     v->runRoot("gpu renderer","setprop debug.hwui.renderer "+v));
+   navRow(card,"thermal status","dumpsys thermalservice",()->runRoot("thermal","dumpsys thermalservice | head -20"));
+   navRow(card,"cpu freq info","scaling cur/min/max",()->runRoot("cpu freq",
+     "cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq; cat /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq"));
+   navRow(card,"io scheduler info","block scheduler",()->runRoot("io scheduler","cat /sys/block/sda/queue/scheduler || cat /sys/block/mmcblk0/queue/scheduler"));
+   sectionIn(card,"battery (root)");
+   navRow(card,"battery dump","level · health · temp",()->runRoot("battery","dumpsys battery | head -25"));
+   navRow(card,"reset battery stats","dumpsys batterystats --reset",()->runRoot("battery stats","dumpsys batterystats --reset"));
+   navRow(card,"fake battery level","testing · reset after",()->menuDialog("battery level",
+     new String[]{"15","50","85","100","reset"},w->{String[] lv={"15","50","85","100","reset"};
+       runRoot("battery level",lv[w].equals("reset")?"dumpsys battery reset":"dumpsys battery set level "+lv[w]);}));
+   sectionIn(card,"apps (root)");
+   navRow(card,"freeze app…","pm disable-user",()->pickApp(a->confirmRoot("freeze",
+     "Freeze "+low(a)+"? It disappears until unfrozen.","pm disable-user --user 0 "+a.pkg)));
+   navRow(card,"unfreeze app…","pm enable",()->pickApp(a->runRoot("unfreeze","pm enable "+a.pkg)));
+   navRow(card,"force stop app…","am force-stop",()->pickApp(a->runRoot("force stop","am force-stop "+a.pkg)));
+   navRow(card,"clear app data…","pm clear · destructive",()->pickApp(a->confirmRoot("clear data",
+     "Clear ALL data for "+low(a)+"?","pm clear "+a.pkg)));
+   navRow(card,"grant all permissions…","pm grant -g (best effort)",()->pickApp(a->runRoot("grant",
+     "pm grant -g "+a.pkg+" 2>/dev/null; appops set "+a.pkg+" MANAGE_EXTERNAL_STORAGE allow 2>/dev/null; true")));
+   sectionIn(card,"rr / rom extras (root)");
+   navRow(card,"QS tiles editor","quick settings tiles",()->{try{
+       startActivity(new Intent("android.settings.QS_TILE_PREFERENCES"));}
+     catch(Exception e){try{startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));}
+       catch(Exception e2){sleekToast("QS editor not found");}}});
+   navRow(card,"developer options","android settings",()->{try{
+       startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));}
+     catch(Exception e){sleekToast("dev options not found");}});
+   toggleRow(card,"show touches","pointer dot on screen","showtouches",false);
+   navRow(card,"apply show touches","settings put system show_touches",()->runRoot("show touches",
+     "settings put system show_touches "+(sp.getBoolean("showtouches",false)?"1":"0")));
+   toggleRow(card,"pointer location","coords overlay","pointerloc",false);
+   navRow(card,"apply pointer location","settings put system pointer_location",()->runRoot("pointer location",
+     "settings put system pointer_location "+(sp.getBoolean("pointerloc",false)?"1":"0")));
+   navRow(card,"navbar on/off (prop)","qemu.hw.mainkeys · reboot",()->menuDialog("navbar",
+     new String[]{"show","hide"},w->confirmRoot("navbar","Set navbar "+(w==0?"shown":"hidden")+"? Reboot to apply.",
+       "setprop qemu.hw.mainkeys "+(w==0?"0":"1"))));
+   navRow(card,"hosts adblock on","backup + blocklist hosts",()->confirmRoot("hosts",
+     "Replace /system/etc/hosts with a small adblock list? Original backed up to Download.",
+     "cp /system/etc/hosts /sdcard/Download/hosts.bak; mount -o remount,rw /system 2>/dev/null; "+
+     "printf '127.0.0.1 localhost\\n0.0.0.0 ads.doubleclick.net\\n0.0.0.0 pagead2.googlesyndication.com\\n0.0.0.0 adservice.google.com\\n' > /system/etc/hosts; chmod 644 /system/etc/hosts"));
+   navRow(card,"hosts restore","from Download/hosts.bak",()->runRoot("hosts restore",
+     "mount -o remount,rw /system 2>/dev/null; cp /sdcard/Download/hosts.bak /system/etc/hosts; chmod 644 /system/etc/hosts"));
+   sectionIn(card,"backup / debug (root)");
+   navRow(card,"list magisk modules","/data/adb/modules",()->runRoot("modules","ls /data/adb/modules"));
+   navRow(card,"backup boot image","dd boot_a/b to Download",()->confirmRoot("backup boot",
+     "Copy current slot boot image to Download? ~64MB.",
+     "SLOT=$(getprop ro.boot.slot_suffix); dd if=/dev/block/by-name/boot$SLOT of=/sdcard/Download/boot-backup$SLOT.img bs=4M; ls -l /sdcard/Download/boot-backup$SLOT.img"));
+   navRow(card,"backup vendor_boot","dd to Download",()->confirmRoot("backup vendor_boot",
+     "Copy current slot vendor_boot to Download?",
+     "SLOT=$(getprop ro.boot.slot_suffix); dd if=/dev/block/by-name/vendor_boot$SLOT of=/sdcard/Download/vendor_boot-backup$SLOT.img bs=4M; ls -l /sdcard/Download/vendor_boot-backup$SLOT.img"));
+   navRow(card,"dmesg to Download","kernel log",()->runRoot("dmesg","dmesg > /sdcard/Download/sleek-dmesg.txt"));
+   navRow(card,"bugreport to Download","slow · full report",()->confirmRoot("bugreport",
+     "Generate full bugreport? Takes a while.","bugreportz -p /sdcard/Download/sleek-bugreport.zip || bugreport > /sdcard/Download/sleek-bugreport.txt"));
+   navRow(card,"adb over wifi on","port 5555",()->runRoot("adb wifi","setprop service.adb.tcp.port 5555; stop adbd; start adbd"));
+   navRow(card,"adb over wifi off","usb only",()->runRoot("adb wifi off","setprop service.adb.tcp.port -1; stop adbd; start adbd"));
+   navRow(card,"reboot safe mode","modules off next boot",()->confirmRoot("safe mode",
+     "Reboot into safe mode?","setprop persist.sys.safemode 1; reboot"));
+   toggleRow(card,"always show root tab","even if root not detected","root_forceshow",false);
   }else{
    navRow(card,"default home app","android settings ›",()->{
      try{startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS));}
-     catch(Exception e){Toast.makeText(this,"open android settings › apps › default apps",1).show();}});
+     catch(Exception e){sleekToast("open android settings › apps › default apps");}});
+   toggleRow(card,"show root tab","RR/custom ROM root tools","root_forceshow",false);
    navRow(card,"language","follows android",()->
-     Toast.makeText(this,"language follows android settings",0).show());
+     sleekToast("language follows android settings"));
    navRow(card,"replay setup","calm defaults again",()->{applyCalm();showHome();});
    navRow(card,"export settings","copy to clipboard",()->{
      StringBuilder sb=new StringBuilder();
      for(Map.Entry<String,?> e:sp.getAll().entrySet())sb.append(e.getKey()).append("=").append(e.getValue()).append("\n");
      ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("sleek",sb.toString()));
-     Toast.makeText(this,"copied",0).show();});
+     sleekToast("copied");});
    navRow(card,"import settings","from clipboard",()->{
      try{String txt=((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip().getItemAt(0).getText().toString();
       SharedPreferences.Editor e=sp.edit();
@@ -793,19 +1041,19 @@ public class MainActivity extends Activity{
        String k=line.substring(0,i),val=line.substring(i+1);
        if(val.equals("true")||val.equals("false"))e.putBoolean(k,Boolean.parseBoolean(val));
        else try{e.putInt(k,Integer.parseInt(val));}catch(Exception ex){e.putString(k,val);}}
-      e.apply();Toast.makeText(this,"imported",0).show();showHome();
-     }catch(Exception e){Toast.makeText(this,"import failed",0).show();}});
+      e.apply();sleekToast("imported");showHome();
+     }catch(Exception e){sleekToast("import failed");}});
    navRow(card,"report a bug","copies a report stub",()->{
      ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(
-       ClipData.newPlainText("sleek","Cali's Muse Bug Report: sleek launcher v8.0.0 — "));
-     Toast.makeText(this,"stub copied — paste it to muse",0).show();});
+       ClipData.newPlainText("sleek","Cali's Muse Bug Report: sleek launcher v9.0.0 — "));
+     sleekToast("stub copied — paste it to muse");});
    navRow(card,"privacy","no internet · no trackers · on-device",()->
-     Toast.makeText(this,"no internet permission, nothing leaves the phone",1).show());
+     sleekToast("no internet permission, nothing leaves the phone"));
    navRow(card,"start over","wipe sleek settings",()->
      new AlertDialog.Builder(this).setTitle("start over?").setMessage("wipe all sleek settings?")
       .setPositiveButton("wipe",(d,w)->{sp.edit().clear().apply();applyCalm();showHome();})
       .setNegativeButton("cancel",null).show());
-   TextView ver=mono("sleek launcher minimal  v8.0.0",11,FAINT);ver.setPadding(0,dp(16),0,dp(6));card.addView(ver);
+   TextView ver=mono("sleek launcher minimal  v9.0.0",11,FAINT);ver.setPadding(0,dp(16),0,dp(6));card.addView(ver);
   }
   l.addView(card);setRoot(sv);}
  void applyCalm(){sp.edit().putBoolean("v7nuage",true).putBoolean("onboarded",true).putString("mode","nuage")
@@ -830,18 +1078,20 @@ public class MainActivity extends Activity{
   if(on){Space s=new Space(this);track.addView(s,new LinearLayout.LayoutParams(dp(16),-2));track.addView(knob);}
   else{track.addView(knob);Space s=new Space(this);track.addView(s,new LinearLayout.LayoutParams(dp(16),-2));}
   r.addView(track);
-  r.setOnClickListener(v->{sp.edit().putBoolean(key,!sp.getBoolean(key,def)).apply();showSettings(tab);});}
+  r.setOnClickListener(v->{sp.edit().putBoolean(key,!sp.getBoolean(key,def)).apply();refreshSettingsLike();});}
  void choiceRow(LinearLayout card,String title,String sub,String key,String[] opts,java.util.function.Consumer<String> cb){
   LinearLayout r=settingRow(card,title,sub);
   String cur=key.equals("pureblack")?(sp.getBoolean("pureblack",true)?"pure black":"soft black"):sp.getString(key,opts[0]);
   r.addView(mono(cur+"  ›",13,DIM));
-  r.setOnClickListener(v->menuDialog(title,opts,w->{cb.accept(opts[w]);showSettings(tab);}));}
+  r.setOnClickListener(v->menuDialog(title,opts,w->{cb.accept(opts[w]);refreshSettingsLike();}));}
  void intRow(LinearLayout card,String title,String sub,String key,int[] vals){
   LinearLayout r=settingRow(card,title,sub);int cur=sp.getInt(key,vals[0]);
   r.addView(mono(cur+"  ›",13,DIM));
   String[] opts=new String[vals.length];for(int i=0;i<vals.length;i++)opts[i]=String.valueOf(vals[i]);
   r.setOnClickListener(v->menuDialog(title,opts,w->{
-    sp.edit().putInt(key,vals[w]).apply();showSettings(tab);}));}
+    sp.edit().putInt(key,vals[w]).apply();refreshSettingsLike();}));}
+ void refreshSettingsLike(){if(screen.equals("scribblesetup"))showScribbleSetup();
+  else if(screen.equals("themecreator"))showThemeCreator();else showSettings(tab);}
  // ---------- favorites / shortcuts / wallpaper / scribble ----------
  void editFavorites(){screen="editfav";LinearLayout l=col();l.setPadding(dp(22),dp(56),dp(22),dp(16));l.setBackgroundColor(bg());
   l.addView(serif("favorites",30,W));TextView sub=mono("tap to toggle ★  ·  frame shows these, lowercase",11,DIM);
@@ -887,12 +1137,12 @@ public class MainActivity extends Activity{
      Canvas cv=new Canvas(bm);Paint pt=new Paint();
      pt.setShader(new LinearGradient(0,0,0,1280,cols[idx][0],cols[idx][1],Shader.TileMode.CLAMP));
      cv.drawRect(0,0,720,1280,pt);WallpaperManager.getInstance(this).setBitmap(bm);
-     sp.edit().putBoolean("wallpaper_visible",idx!=0).apply();Toast.makeText(this,idx==0?"pure black":"wallpaper set + visible on home",0).show();showHome();}catch(Exception e){Toast.makeText(this,"wallpaper failed",0).show();}});
+     sp.edit().putBoolean("wallpaper_visible",idx!=0).apply();sleekToast(idx==0?"pure black":"wallpaper set + visible on home");showHome();}catch(Exception e){sleekToast("wallpaper failed");}});
    l.addView(r);l.addView(hair(LINE));}
   LinearLayout sys=row();sys.setPadding(0,dp(15),0,dp(15));
   sys.addView(serif("system picker",20,W),new LinearLayout.LayoutParams(0,-2,1f));sys.addView(mono("›",16,DIM));
   sys.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_SET_WALLPAPER));}
-    catch(Exception e){Toast.makeText(this,"no picker",0).show();}});
+    catch(Exception e){sleekToast("no picker");}});
   l.addView(sys);l.addView(hair(LINE));
   TextView back=pill("←  back",false);back.setOnClickListener(v->showEdit());
   LinearLayout.LayoutParams bl=new LinearLayout.LayoutParams(-2,-2);bl.topMargin=dp(18);back.setLayoutParams(bl);l.addView(back);
@@ -907,17 +1157,13 @@ public class MainActivity extends Activity{
    else if(e.getAction()==MotionEvent.ACTION_MOVE)path.lineTo(e.getX(),e.getY());invalidate();return true;}}
  void showScribble(){screen="scribble";LinearLayout l=col();l.setPadding(dp(22),dp(56),dp(22),dp(24));l.setBackgroundColor(bg());
   l.addView(serif("scribble",30,W));
-  TextView sub=mono("draw a letter — first app with that letter opens",11,DIM);sub.setPadding(0,dp(8),0,dp(14));l.addView(sub);
-  ScribbleView svv=new ScribbleView(this);l.addView(svv,new LinearLayout.LayoutParams(-1,dp(380)));
+  TextView sub=mono("draw a symbol or letter — your shortcuts win, letters fall back",11,DIM);sub.setPadding(0,dp(8),0,dp(14));l.addView(sub);
+  ScribbleView svv=new ScribbleView(this);svv.paint.setColor(sp.getInt("scribblecolor",0xFF93C5FD));
+  svv.paint.setStrokeWidth(dp(sp.getInt("scribblewidth",5)));
+  l.addView(svv,new LinearLayout.LayoutParams(-1,dp(380)));
   LinearLayout r=row();r.setPadding(0,dp(16),0,0);
   TextView clear=pill("clear",false);clear.setOnClickListener(v->svv.clear());r.addView(clear);
-  TextView go=pill("open  ›",true);go.setOnClickListener(v->{
-    if(svv.pts.size()<3){Toast.makeText(this,"draw first",0).show();return;}
-    float minx=1e9f,maxx=-1e9f,miny=1e9f,maxy=-1e9f;
-    for(float[] q:svv.pts){minx=Math.min(minx,q[0]);maxx=Math.max(maxx,q[0]);miny=Math.min(miny,q[1]);maxy=Math.max(maxy,q[1]);}
-    float w=maxx-minx,h=maxy-miny;char guess=w<h*0.35f?'I':(h<w*0.35f?'T':'O');
-    for(App a:apps)if(disp(a).toUpperCase().startsWith(String.valueOf(guess))&&!hidden(a)){launch(a);return;}
-    Toast.makeText(this,"no match",0).show();});
+  TextView go=pill("open  ›",true);go.setOnClickListener(v->runScribbleResult(recognizeScribble(svv.pts)));
   LinearLayout.LayoutParams gl=new LinearLayout.LayoutParams(-2,-2);gl.leftMargin=dp(10);r.addView(go,gl);
   TextView back=pill("← home",false);back.setOnClickListener(v->showHome());
   LinearLayout.LayoutParams bl2=new LinearLayout.LayoutParams(-2,-2);bl2.leftMargin=dp(10);r.addView(back,bl2);
@@ -925,7 +1171,7 @@ public class MainActivity extends Activity{
  void doAction(String a){if(a.equals("drawer")||a.equals("search"))showDrawer();
   else if(a.equals("notifications")){try{Object sb=getSystemService("statusbar");
     sb.getClass().getMethod("expandNotificationsPanel").invoke(sb);}
-   catch(Exception e){Toast.makeText(this,"notifications gesture blocked by android — swipe from top",1).show();}}
+   catch(Exception e){sleekToast("notifications gesture blocked by android — swipe from top");}}
   else if(a.equals("edit"))showEdit();else if(a.equals("widgets"))showWidgets();
   else if(a.equals("settings"))showSettings("look");else if(a.equals("scribble"))showScribble();}
  class Swipe implements View.OnTouchListener{float x,y;long t0,lastTap=0;boolean fired=false;
@@ -948,4 +1194,694 @@ public class MainActivity extends Activity{
  public void onBackPressed(){if(!screen.equals("home"))showHome();}
  protected void onPause(){super.onPause();clockH.removeCallbacks(clockTick);}
  protected void onResume(){super.onResume();loadApps();if(screen.equals("home"))showHome();}
+ // ---------- v9: animated backgrounds ----------
+ FrameLayout rootView;TextView toastView;Handler toastH=new Handler(Looper.getMainLooper());
+ static final String[] BG_PRESETS={"aurora","wireframe","starfield","neon grid","waves","bubbles","matrix","sakura","scanline","off"};
+ static final String[] TOAST_PRESETS={"sleek slide","fade","pop","bounce","drop","rise","zoom","flip","swing","glow pulse","shake","typewriter","marquee","neon outline","glass pill","minimal mono","gradient bar","corner chip","center stamp","bottom sheet","top banner","sparkle","elastic","plain"};
+ static final String[] LAUNCHER_PRESETS={"Default Normal 6x6","Minimal Text","Sleek Glass","Tiling Glow","Mango Facets","Niagara Rail","Olauncher Text","Terminal","Neon Outline","Clean Teal","Aurora Clock","Phantom Violet","Frame Classic","Grid Glass"};
+ class AnimatedBgView extends View{Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);long t0=System.currentTimeMillis();
+  AnimatedBgView(Context c){super(c);setClickable(false);}
+  protected void onAttachedToWindow(){super.onAttachedToWindow();postInvalidateDelayed(33);}
+  protected void onDraw(Canvas cv){String mode=sp.getString("bgpreset","aurora");if(mode.equals("off"))return;
+   float speed=sp.getInt("bgspeed",100)/100f;float inten=sp.getInt("bgintensity",55)/100f;
+   double t=(System.currentTimeMillis()-t0)/1000.0*speed;int w=getWidth(),h=getHeight();if(w==0)return;
+   p.setStyle(Paint.Style.FILL);
+   if(mode.equals("aurora")){int[] cols={0xFF6D28D9,0xFFFF4FA3,0xFF22D3EE,0xFFA855F7};
+    for(int i=0;i<4;i++){float x=(float)(w*(0.5+0.42*Math.sin(t*0.23+i*1.7)));
+     float y=(float)(h*(0.22+0.16*Math.cos(t*0.19+i*2.1)));
+     RadialGradient rg=new RadialGradient(x,y,w*0.55f,
+       Color.argb((int)(70*inten),Color.red(cols[i]),Color.green(cols[i]),Color.blue(cols[i])),Color.TRANSPARENT,Shader.TileMode.CLAMP);
+     p.setShader(rg);cv.drawRect(0,0,w,h,p);}p.setShader(null);}
+   else if(mode.equals("wireframe")){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));
+    float cx=w/2f,cy=h*0.30f,r=w*0.30f;int n=8;float[] xs=new float[n],ys=new float[n];
+    for(int i=0;i<n;i++){double a=t*0.5+i*Math.PI*2/n;double b=Math.sin(t*0.7+i)*0.45;
+     xs[i]=cx+(float)(Math.cos(a)*r);ys[i]=cy+(float)(Math.sin(a)*r*0.62+b*r*0.35);}
+    for(int i=0;i<n;i++)for(int j=i+1;j<n;j++){p.setColor(Color.argb((int)(90*inten),168,85,247));
+     cv.drawLine(xs[i],ys[i],xs[j],ys[j],p);}
+    p.setColor(Color.argb((int)(70*inten),255,79,163));
+    for(int i=0;i<9;i++){float y=h*0.62f+i*h*0.045f;cv.drawLine(0,y,w,y,p);}
+    for(int i=-6;i<=6;i++)cv.drawLine(cx+i*w*0.05f,h*0.62f,cx+i*w*0.16f,h,p);}
+   else if(mode.equals("starfield")){for(int i=0;i<130;i++){double seed=i*127.1;
+     float x=(float)(((seed*7)%w+w)%w);float y=(float)((seed*13+t*(18+i%40))%h);
+     int a=(int)((60+120*Math.abs(Math.sin(t*2+i)))*inten);
+     p.setColor(Color.argb(a,255,255,255));cv.drawCircle(x,y,i%5==0?dp(2):dp(1),p);}}
+   else if(mode.equals("neon grid")){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));
+    float off=(float)((t*40)%dp(56));
+    for(int x=0;x<=w;x+=dp(56)){p.setColor(Color.argb((int)(55*inten),34,211,238));cv.drawLine(x,0,x,h,p);}
+    for(int y=-dp(56);y<=h;y+=dp(56)){p.setColor(Color.argb((int)(55*inten),255,79,163));cv.drawLine(0,y+off,w,y+off,p);}}
+   else if(mode.equals("waves")){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(2));
+    for(int k=0;k<5;k++){Path pa=new Path();p.setColor(Color.argb((int)(80*inten),k%2==0?168:255,k%2==0?85:79,247));
+     for(int x=0;x<=w;x+=dp(8)){float y=h*(0.25f+k*0.13f)+(float)Math.sin(x*0.012+t*1.4+k)*dp(18);
+      if(x==0)pa.moveTo(x,y);else pa.lineTo(x,y);}cv.drawPath(pa,p);}}
+   else if(mode.equals("bubbles")){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));
+    for(int i=0;i<36;i++){float x=(float)(((i*97)%w)+Math.sin(t+i)*dp(10));
+     float y=(float)(h-((i*61+t*(24+i%30))%h));float r=dp(4+i%18);
+     p.setColor(Color.argb((int)(90*inten),147,197,253));cv.drawCircle(x,y,r,p);}}
+   else if(mode.equals("matrix")){p.setTypeface(Typeface.MONOSPACE);p.setTextSize(dp(13));
+    String chars="01<>/\\|=+*sleek";int cols=Math.max(8,w/dp(22));
+    for(int i=0;i<cols;i++){float x=i*dp(22)+dp(6);
+     for(int j=0;j<14;j++){float y=(float)(((j*dp(26)+t*(60+i%50))%(h+dp(200)))-dp(100));
+      p.setColor(Color.argb((int)((40+j*12)*inten),74,222,128));
+      cv.drawText(String.valueOf(chars.charAt((i+j+(int)t)%chars.length())),x,y,p);}}}
+   else if(mode.equals("sakura")){for(int i=0;i<42;i++){float x=(float)(((i*83+t*22)%(w+dp(40)))-dp(20));
+     float y=(float)((i*47+t*(16+i%26))%h);p.setColor(Color.argb((int)(110*inten),249,168,212));
+     cv.save();cv.translate(x,y);cv.rotate((float)(t*40+i*30));
+     cv.drawOval(-dp(6),-dp(3),dp(6),dp(3),p);cv.restore();}}
+   else if(mode.equals("scanline")){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));
+    for(int y=0;y<h;y+=dp(5)){p.setColor(Color.argb((int)(26*inten),255,255,255));cv.drawLine(0,y,w,y,p);}
+    float y=(float)((t*120)%h);p.setColor(Color.argb((int)(150*inten),163,230,53));p.setStrokeWidth(dp(2));
+    cv.drawLine(0,y,w,y,p);}
+   if(sp.getBoolean("animations",true)&&!sp.getBoolean("eink",false))postInvalidateDelayed(33);}}
+ // ---------- v9: sleek toast (24 presets) ----------
+ void sleekToast(String msg){String preset=sp.getString("toastpreset","sleek slide");
+  if(rootView==null||preset.equals("plain")){Toast.makeText(this,msg,Toast.LENGTH_SHORT).show();return;}
+  toastH.removeCallbacksAndMessages(null);
+  if(toastView!=null&&toastView.getParent()!=null)((ViewGroup)toastView.getParent()).removeView(toastView);
+  TextView tv=sans(msg,14,W);toastView=tv;tv.setGravity(Gravity.CENTER);
+  tv.setPadding(dp(18),dp(12),dp(18),dp(12));tv.setMaxLines(3);tv.setEllipsize(TextUtils.TruncateAt.END);
+  boolean top=preset.equals("top banner")||preset.equals("drop");
+  boolean center=preset.equals("center stamp")||preset.equals("pop")||preset.equals("zoom")||preset.equals("flip");
+  boolean corner=preset.equals("corner chip");
+  if(preset.equals("neon outline"))tv.setBackground(outline(0xE6070312,0xFF22D3EE,18));
+  else if(preset.equals("gradient bar")){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{PINK,VIOLET,DEEP});g.setCornerRadius(dp(18));tv.setBackground(g);}
+  else if(preset.equals("minimal mono")){tv.setTypeface(Typeface.MONOSPACE);tv.setBackground(outline(0xE6000000,0xFFA3E635,6));tv.setTextColor(0xFFA3E635);}
+  else if(preset.equals("center stamp")){tv.setBackground(outline(0xE6120826,0xFFA3E635,8));tv.setRotation(-4f);}
+  else tv.setBackground(glass(preset.equals("bottom sheet")?24:28));
+  FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-2,-2);
+  lp.gravity=center?Gravity.CENTER:corner?(Gravity.BOTTOM|Gravity.RIGHT):top?(Gravity.TOP|Gravity.CENTER_HORIZONTAL):(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+  lp.setMargins(dp(24),dp(top?54:24),dp(24),dp(center||top?24:110));
+  rootView.addView(tv,lp);
+  int dur=sp.getInt("toastduration",2200);
+  boolean animated=sp.getBoolean("toastanimated",true)&&sp.getBoolean("animations",true)&&!sp.getBoolean("eink",false)
+    &&!preset.equals("plain")&&!preset.equals("minimal mono");
+  if(animated){tv.setAlpha(0f);
+   if(preset.equals("sleek slide")||preset.equals("corner chip"))tv.setTranslationX(dp(60));
+   else if(preset.equals("drop")||preset.equals("top banner"))tv.setTranslationY(-dp(60));
+   else if(preset.equals("rise")||preset.equals("bottom sheet"))tv.setTranslationY(dp(60));
+   else if(preset.equals("pop")||preset.equals("zoom")||preset.equals("elastic")){tv.setScaleX(0.6f);tv.setScaleY(0.6f);}
+   else if(preset.equals("flip"))tv.setRotationX(80f);
+   else if(preset.equals("swing"))tv.setRotation(-8f);
+   ViewPropertyAnimator an=tv.animate().alpha(1f).translationX(0).translationY(0).scaleX(1f).scaleY(1f)
+     .rotationX(0).rotation(preset.equals("center stamp")?-4f:0).setDuration(320);
+   if(preset.equals("bounce")||preset.equals("elastic"))an.setInterpolator(new android.view.animation.BounceInterpolator());
+   else if(preset.equals("shake")){tv.setAlpha(1f);tv.animate().translationX(dp(8)).setDuration(60)
+     .withEndAction(()->tv.animate().translationX(-dp(8)).setDuration(60)
+     .withEndAction(()->tv.animate().translationX(0).setDuration(60).start()).start());}
+   else an.start();
+   if(preset.equals("glow pulse")||preset.equals("sparkle"))
+     tv.animate().scaleX(1.06f).scaleY(1.06f).setDuration(450)
+       .withEndAction(()->tv.animate().scaleX(1f).scaleY(1f).setDuration(450).start()).start();
+   if(preset.equals("typewriter")){final String full=msg;tv.setText("");
+    for(int i=1;i<=full.length();i++){final int n=i;
+     toastH.postDelayed(()->{if(toastView==tv)tv.setText(full.substring(0,n));},i*28L);}}
+   if(preset.equals("marquee")){tv.setSingleLine(true);tv.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+    tv.setMarqueeRepeatLimit(-1);tv.setSelected(true);}}
+  toastH.postDelayed(()->{if(toastView!=tv)return;
+    if(animated)tv.animate().alpha(0f).translationY(top?-dp(30):dp(30)).setDuration(260)
+      .withEndAction(()->{if(tv.getParent()!=null)((ViewGroup)tv.getParent()).removeView(tv);}).start();
+    else if(tv.getParent()!=null)((ViewGroup)tv.getParent()).removeView(tv);},dur);}
+ void showToastPresets(){screen="toastpresets";ScrollView sv=new ScrollView(this);
+  LinearLayout l=col();l.setPadding(dp(22),dp(56),dp(22),dp(28));l.setBackgroundColor(bg());sv.addView(l);
+  l.addView(serif("toast presets",30,W));
+  TextView sub=mono(TOAST_PRESETS.length+" presets · tap to preview + use · animated + calm",11,DIM);
+  sub.setPadding(0,dp(8),0,dp(12));l.addView(sub);
+  for(String p:TOAST_PRESETS){LinearLayout r=row();r.setPadding(0,dp(13),0,dp(13));
+   boolean on=p.equals(sp.getString("toastpreset","sleek slide"));
+   r.addView(mono(on?"●  ":"○  ",13,on?PINK:FAINT));
+   r.addView(serif(p,19,W),new LinearLayout.LayoutParams(0,-2,1f));
+   r.addView(mono("preview ›",11,DIM));
+   r.setOnClickListener(v->{sp.edit().putString("toastpreset",p).apply();sleekToast("sleek · "+p);showToastPresets();});
+   l.addView(r);l.addView(hair(LINE));}
+  TextView back=pill("←  settings",false);back.setOnClickListener(v->showSettings("themes"));
+  LinearLayout.LayoutParams bl=new LinearLayout.LayoutParams(-2,-2);bl.topMargin=dp(18);back.setLayoutParams(bl);l.addView(back);
+  setRoot(sv);}
+ // ---------- v9: presets + theme creator ----------
+ void applyPreset(String name){SharedPreferences.Editor e=sp.edit();e.putString("preset",name);
+  // sensible shared defaults; each preset overrides what defines it
+  e.putBoolean("showclock",true).putBoolean("showdate",true).putBoolean("animations",true)
+   .putBoolean("eink",false).putBoolean("retro",false);
+  if(name.equals("Default Normal 6x6"))e.putString("homestyle","normal").putInt("gridcols",6).putInt("gridrows",6)
+    .putBoolean("dock",true).putBoolean("searchpill",true).putBoolean("glance",false)
+    .putBoolean("favicons",true).putBoolean("showlabels",true).putInt("iconsize",46)
+    .putString("clockstyle","inline").putInt("clocksize",56).putString("bgpreset","aurora").putInt("bgintensity",40);
+  else if(name.equals("Minimal Text"))e.putString("homestyle","minimal").putBoolean("dock",false)
+    .putBoolean("searchpill",false).putBoolean("glance",false).putBoolean("favicons",false)
+    .putInt("clocksize",76).putString("clockstyle","inline").putString("bgpreset","off");
+  else if(name.equals("Sleek Glass"))e.putString("homestyle","grid").putBoolean("dock",true)
+    .putBoolean("searchpill",true).putBoolean("glance",true).putBoolean("favicons",true)
+    .putString("bgpreset","wireframe").putInt("bgintensity",55).putString("drawerstyle","grid");
+  else if(name.equals("Tiling Glow"))e.putString("homestyle","tiling").putBoolean("dock",false)
+    .putBoolean("searchpill",false).putBoolean("glance",false).putString("bgpreset","starfield")
+    .putInt("bgintensity",65).putInt("accent",0xFF22D3EE).putString("accentname","cyan");
+  else if(name.equals("Mango Facets"))e.putString("homestyle","mango").putBoolean("dock",true)
+    .putBoolean("searchpill",true).putBoolean("glance",false).putBoolean("scribble_home",true)
+    .putString("clockstyle","stacked").putInt("clocksize",88).putString("bgpreset","aurora");
+  else if(name.equals("Niagara Rail"))e.putString("homestyle","list").putBoolean("dock",false)
+    .putBoolean("searchpill",false).putBoolean("glance",false).putBoolean("favicons",true)
+    .putString("drawerstyle","list").putString("bgpreset","off");
+  else if(name.equals("Olauncher Text"))e.putString("homestyle","minimal").putBoolean("dock",false)
+    .putBoolean("searchpill",false).putBoolean("glance",false).putBoolean("lowercase",true)
+    .putString("bgpreset","off").putInt("clocksize",44);
+  else if(name.equals("Terminal"))e.putString("homestyle","terminal").putBoolean("dock",false)
+    .putBoolean("searchpill",false).putBoolean("glance",false).putString("bgpreset","matrix").putInt("bgintensity",35);
+  else if(name.equals("Neon Outline"))e.putString("homestyle","grid").putBoolean("dock",true)
+    .putString("bgpreset","neon grid").putInt("bgintensity",60).putString("drawerstyle","grid");
+  else if(name.equals("Clean Teal"))e.putString("homestyle","normal").putInt("gridcols",5).putInt("gridrows",5)
+    .putBoolean("dock",true).putBoolean("searchpill",true).putString("bgpreset","bubbles")
+    .putInt("accent",0xFF2DD4BF).putString("accentname","teal");
+  else if(name.equals("Aurora Clock"))e.putString("homestyle","mango").putString("clockstyle","stacked")
+    .putInt("clocksize",96).putString("bgpreset","aurora").putInt("bgintensity",80).putBoolean("dock",true);
+  else if(name.equals("Phantom Violet"))e.putString("homestyle","frame").putBoolean("pureblack",true)
+    .putBoolean("dock",true).putBoolean("glance",true).putString("bgpreset","wireframe").putInt("bgintensity",35);
+  else if(name.equals("Frame Classic"))e.putString("homestyle","frame").putBoolean("dock",false)
+    .putBoolean("searchpill",false).putBoolean("glance",false).putString("bgpreset","off");
+  else if(name.equals("Grid Glass"))e.putString("homestyle","grid").putBoolean("dock",true)
+    .putBoolean("glance",true).putString("drawerstyle","grid").putString("bgpreset","waves");
+  e.apply();sleekToast("preset · "+name.toLowerCase(Locale.US));}
+ void showPresets(){screen="presets";ScrollView sv=new ScrollView(this);
+  LinearLayout l=col();l.setPadding(dp(22),dp(56),dp(22),dp(28));l.setBackgroundColor(bg());sv.addView(l);
+  l.addView(serif("presets",32,W));
+  TextView sub=mono("full layouts, never locked · tweak anything after",11,DIM);
+  sub.setPadding(0,dp(8),0,dp(12));l.addView(sub);
+  String[] descs={"clock + 6×6 icons, normal home","text favorites, calm","violet glass tiles + dock",
+   "Hyprland windows + waybar stats","big clock, smart search, scribble","list + A–Z wave rail",
+   "text only, no clutter","zsh window, matrix rain","neon outline grid","teal clean 5×5",
+   "stacked clock, aurora sky","AMOLED violet frame","original phone frame","glass grid + waves"};
+  for(int i=0;i<LAUNCHER_PRESETS.length;i++){String name=LAUNCHER_PRESETS[i];
+   LinearLayout card=col();card.setBackground(glass(24));card.setPadding(dp(18),dp(15),dp(18),dp(15));
+   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(10);card.setLayoutParams(lp);
+   LinearLayout r=row();boolean on=name.equals(sp.getString("preset",""));
+   r.addView(serif(name,20,on?PINK:W),new LinearLayout.LayoutParams(0,-2,1f));
+   r.addView(mono(on?"active":"apply ›",11,on?PINK:DIM));card.addView(r);
+   card.addView(mono(descs[i],11,FAINT));
+   card.setOnClickListener(v->{applyPreset(name);showHome();});l.addView(card);}
+  TextView back=pill("←  home",false);back.setOnClickListener(v->showHome());
+  LinearLayout.LayoutParams bl=new LinearLayout.LayoutParams(-2,-2);bl.topMargin=dp(18);back.setLayoutParams(bl);l.addView(back);
+  setRoot(sv);}
+ void creatorRow(LinearLayout card,String title,String cur,String[] opts,java.util.function.Consumer<String> cb){
+  LinearLayout r=row();r.setPadding(0,dp(13),0,dp(13));
+  r.addView(serif(title,19,W),new LinearLayout.LayoutParams(0,-2,1f));
+  r.addView(mono(cur+"  ›",12,DIM));
+  r.setOnClickListener(v->menuDialog(title,opts,w->{cb.accept(opts[w]);showThemeCreator();}));
+  card.addView(r);card.addView(hair(LINE));}
+ String themeSnapshot(){StringBuilder sb=new StringBuilder();
+  String[] keys={"homestyle","drawerstyle","bgpreset","toastpreset","clockstyle","accentname","preset"};
+  for(String k:keys)sb.append(k).append("=").append(sp.getString(k,"")).append("\n");
+  String[] ik={"gridcols","gridrows","iconsize","clocksize","textsize","rowpad","bgintensity","bgspeed","accent","frameradius","homecount"};
+  for(String k:ik)sb.append(k).append("=").append(sp.getInt(k,0)).append("\n");
+  String[] bk={"dock","searchpill","glance","favicons","showlabels","pureblack","pinkdot","scribble_home","animations","lowercase"};
+  for(String k:bk)sb.append(k).append("=").append(sp.getBoolean(k,false)).append("\n");
+  return sb.toString();}
+ void applyThemeSnapshot(String txt){SharedPreferences.Editor e=sp.edit();
+  for(String line:txt.split("\n")){int i=line.indexOf("=");if(i<1)continue;
+   String k=line.substring(0,i),v=line.substring(i+1);
+   if(v.equals("true")||v.equals("false"))e.putBoolean(k,Boolean.parseBoolean(v));
+   else try{e.putInt(k,Integer.parseInt(v));}catch(Exception ex){e.putString(k,v);}}
+  e.apply();}
+ void showThemeCreator(){screen="themecreator";ScrollView sv=new ScrollView(this);
+  LinearLayout l=col();l.setPadding(dp(22),dp(52),dp(22),dp(28));l.setBackgroundColor(bg());sv.addView(l);
+  l.addView(serif("theme creator",30,W));
+  TextView sub=mono("live preview · every change applies now",11,DIM);
+  sub.setPadding(0,dp(8),0,dp(12));l.addView(sub);
+  // live preview mini-home
+  FrameLayout prev=new FrameLayout(this);prev.setBackground(outline(0xFF070312,LINE,26));
+  prev.addView(new AnimatedBgView(this),new FrameLayout.LayoutParams(-1,-1));
+  LinearLayout pl=col();pl.setPadding(dp(18),dp(16),dp(18),dp(16));
+  pl.addView(serif(new SimpleDateFormat(sp.getString("clockstyle","inline").equals("stacked")?"h":"h:mm",Locale.US).format(new Date()),
+    Math.max(28,sp.getInt("clocksize",56)/2),W));
+  if(sp.getString("clockstyle","inline").equals("stacked"))
+   pl.addView(serif(new SimpleDateFormat("mm",Locale.US).format(new Date()),Math.max(28,sp.getInt("clocksize",56)/2),W));
+  pl.addView(mono(new SimpleDateFormat("EEE, MMM d",Locale.US).format(new Date())+"  ·  "+sp.getString("homestyle","normal"),11,DIM));
+  LinearLayout prow=row();prow.setPadding(0,dp(14),0,0);
+  List<App> fl=favs();for(int i=0;i<Math.min(4,fl.size());i++){App a=fl.get(i);
+   LinearLayout tile=col();tile.setGravity(Gravity.CENTER);tile.setBackground(glass(18));
+   tile.setPadding(dp(4),dp(10),dp(4),dp(8));
+   ImageView iv=new ImageView(this);iv.setImageDrawable(a.icon);
+   int isz=Math.max(22,sp.getInt("iconsize",46)*2/3);
+   tile.addView(iv,new LinearLayout.LayoutParams(dp(isz),dp(isz)));
+   if(sp.getBoolean("showlabels",true)){TextView lb=mono(low(a),9,DIM);lb.setMaxLines(1);tile.addView(lb);}
+   LinearLayout.LayoutParams tl=new LinearLayout.LayoutParams(0,-2,1f);tl.setMargins(dp(3),0,dp(3),0);
+   tile.setLayoutParams(tl);prow.addView(tile);}
+  pl.addView(prow);
+  if(sp.getBoolean("searchpill",true)){TextView pill2=sans("⌕   Search apps",12,DIM);
+   pill2.setBackground(glass(24));pill2.setPadding(dp(16),dp(10),dp(16),dp(10));
+   LinearLayout.LayoutParams ppl=new LinearLayout.LayoutParams(-1,-2);ppl.topMargin=dp(12);pill2.setLayoutParams(ppl);pl.addView(pill2);}
+  prev.addView(pl,new FrameLayout.LayoutParams(-1,-2));
+  l.addView(prev,new LinearLayout.LayoutParams(-1,dp(270)));
+  LinearLayout card=col();card.setBackground(glass(24));card.setPadding(dp(18),dp(6),dp(18),dp(10));
+  LinearLayout.LayoutParams cl=new LinearLayout.LayoutParams(-1,-2);cl.topMargin=dp(16);card.setLayoutParams(cl);
+  creatorRow(card,"home layout",sp.getString("homestyle","normal"),
+    new String[]{"normal","minimal","mango","tiling","facets","frame","list","grid","terminal"},
+    v->sp.edit().putString("homestyle",v).apply());
+  creatorRow(card,"animated background",sp.getString("bgpreset","aurora"),BG_PRESETS,
+    v->sp.edit().putString("bgpreset",v).apply());
+  creatorRow(card,"background intensity",sp.getInt("bgintensity",55)+"%",new String[]{"20","40","55","75","100"},
+    v->sp.edit().putInt("bgintensity",Integer.parseInt(v)).apply());
+  creatorRow(card,"background speed",sp.getInt("bgspeed",100)+"%",new String[]{"40","70","100","140","200"},
+    v->sp.edit().putInt("bgspeed",Integer.parseInt(v)).apply());
+  creatorRow(card,"accent",sp.getString("accentname","violet"),
+    new String[]{"violet","pink","cyan","teal","lime","coral","white"},v->{
+      int c=v.equals("pink")?PINK:v.equals("cyan")?0xFF22D3EE:v.equals("teal")?0xFF2DD4BF
+        :v.equals("lime")?0xFFA3E635:v.equals("coral")?0xFFFF7A59:v.equals("white")?W:VIOLET;
+      sp.edit().putString("accentname",v).putInt("accent",c).apply();});
+  creatorRow(card,"clock style",sp.getString("clockstyle","inline"),new String[]{"inline","stacked","mono"},
+    v->sp.edit().putString("clockstyle",v).apply());
+  creatorRow(card,"clock size",String.valueOf(sp.getInt("clocksize",56)),new String[]{"40","56","66","76","88","100"},
+    v->sp.edit().putInt("clocksize",Integer.parseInt(v)).apply());
+  creatorRow(card,"grid columns",String.valueOf(sp.getInt("gridcols",6)),new String[]{"4","5","6","7"},
+    v->sp.edit().putInt("gridcols",Integer.parseInt(v)).apply());
+  creatorRow(card,"grid rows",String.valueOf(sp.getInt("gridrows",6)),new String[]{"4","5","6","7","8"},
+    v->sp.edit().putInt("gridrows",Integer.parseInt(v)).apply());
+  creatorRow(card,"icon size",String.valueOf(sp.getInt("iconsize",46)),new String[]{"34","40","46","54","62"},
+    v->sp.edit().putInt("iconsize",Integer.parseInt(v)).apply());
+  creatorRow(card,"labels",sp.getBoolean("showlabels",true)?"shown":"hidden",new String[]{"shown","hidden"},
+    v->sp.edit().putBoolean("showlabels",v.equals("shown")).apply());
+  creatorRow(card,"dock",sp.getBoolean("dock",true)?"on":"off",new String[]{"on","off"},
+    v->sp.edit().putBoolean("dock",v.equals("on")).apply());
+  creatorRow(card,"search pill",sp.getBoolean("searchpill",true)?"on":"off",new String[]{"on","off"},
+    v->sp.edit().putBoolean("searchpill",v.equals("on")).apply());
+  creatorRow(card,"glance card",sp.getBoolean("glance",false)?"on":"off",new String[]{"on","off"},
+    v->sp.edit().putBoolean("glance",v.equals("on")).apply());
+  creatorRow(card,"scribble zone",sp.getBoolean("scribble_home",false)?"on":"off",new String[]{"on","off"},
+    v->sp.edit().putBoolean("scribble_home",v.equals("on")).apply());
+  creatorRow(card,"toast preset",sp.getString("toastpreset","sleek slide"),TOAST_PRESETS,
+    v->{sp.edit().putString("toastpreset",v).apply();sleekToast("sleek · "+v);});
+  creatorRow(card,"corner radius",String.valueOf(sp.getInt("frameradius",22)),new String[]{"0","10","18","22","30"},
+    v->sp.edit().putInt("frameradius",Integer.parseInt(v)).apply());
+  l.addView(card);
+  // save slots
+  LinearLayout slots=row();slots.setPadding(0,dp(16),0,0);
+  for(int i=1;i<=3;i++){final int n=i;
+   TextView b=pill("save "+n,false);b.setTextSize(12);
+   b.setOnClickListener(v->{sp.edit().putString("themeslot"+n,themeSnapshot()).apply();sleekToast("theme saved · slot "+n);});
+   LinearLayout.LayoutParams bl2=new LinearLayout.LayoutParams(0,-2,1f);bl2.setMargins(dp(3),0,dp(3),0);
+   b.setLayoutParams(bl2);slots.addView(b);}
+  l.addView(slots);
+  LinearLayout slots2=row();slots2.setPadding(0,dp(8),0,0);
+  for(int i=1;i<=3;i++){final int n=i;boolean has=!sp.getString("themeslot"+n,"").isEmpty();
+   TextView b=pill(has?"load "+n:"slot "+n+" empty",has);b.setTextSize(12);
+   b.setOnClickListener(v->{String s=sp.getString("themeslot"+n,"");
+     if(s.isEmpty())sleekToast("slot "+n+" is empty");else{applyThemeSnapshot(s);sleekToast("theme loaded · slot "+n);showThemeCreator();}});
+   LinearLayout.LayoutParams bl2=new LinearLayout.LayoutParams(0,-2,1f);bl2.setMargins(dp(3),0,dp(3),0);
+   b.setLayoutParams(bl2);slots2.addView(b);}
+  l.addView(slots2);
+  LinearLayout nav=row();nav.setPadding(0,dp(18),0,0);
+  TextView exp=pill("export",false);exp.setOnClickListener(v->{
+    ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE))
+      .setPrimaryClip(ClipData.newPlainText("sleek theme",themeSnapshot()));sleekToast("theme copied");});
+  nav.addView(exp);
+  TextView imp=pill("import",false);imp.setOnClickListener(v->{try{
+      String txt=((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE))
+        .getPrimaryClip().getItemAt(0).getText().toString();
+      applyThemeSnapshot(txt);sleekToast("theme imported");showThemeCreator();}
+    catch(Exception ex){sleekToast("import failed — copy a theme first");}});
+  LinearLayout.LayoutParams il=new LinearLayout.LayoutParams(-2,-2);il.leftMargin=dp(8);nav.addView(imp,il);
+  TextView home=pill("✓  home",true);home.setOnClickListener(v->showHome());
+  LinearLayout.LayoutParams hl=new LinearLayout.LayoutParams(-2,-2);hl.leftMargin=dp(8);nav.addView(home,hl);
+  l.addView(nav);setRoot(sv);}
+ // ---------- v9: home layouts ----------
+ View normalHome(){LinearLayout c=col();
+  int cols=Math.max(3,Math.min(7,sp.getInt("gridcols",6)));
+  int rows=Math.max(3,Math.min(8,sp.getInt("gridrows",6)));
+  List<App> list=new ArrayList<>();for(App a:favs())if(!list.contains(a))list.add(a);
+  for(App a:apps)if(!hidden(a)&&!list.contains(a))list.add(a);
+  int n=Math.min(cols*rows,list.size());
+  for(int i=0;i<n;i+=cols){LinearLayout r=row();r.setPadding(0,dp(8),0,0);
+   for(int j=i;j<Math.min(i+cols,n);j++){App a=list.get(j);
+    LinearLayout tile=col();tile.setGravity(Gravity.CENTER);tile.setPadding(dp(2),dp(6),dp(2),dp(6));
+    ImageView iv=new ImageView(this);iv.setImageDrawable(a.icon);
+    int isz=sp.getInt("iconsize",46);
+    tile.addView(iv,new LinearLayout.LayoutParams(dp(isz),dp(isz)));
+    if(sp.getBoolean("showlabels",true)){TextView lb=mono(low(a),10,DIM);lb.setMaxLines(1);
+     lb.setEllipsize(TextUtils.TruncateAt.END);lb.setGravity(Gravity.CENTER);lb.setPadding(0,dp(5),0,0);tile.addView(lb);}
+    tile.setOnClickListener(v->launch(a));
+    tile.setOnLongClickListener(v->{customize(a);return true;});
+    r.addView(tile,new LinearLayout.LayoutParams(0,-2,1f));}
+   for(int j=n-i;j<cols;j++)r.addView(new Space(this),new LinearLayout.LayoutParams(0,-2,1f));
+   c.addView(r);}
+  TextView all=mono("swipe up  ·  all apps",11,FAINT);all.setGravity(Gravity.CENTER);
+  all.setPadding(0,dp(12),0,dp(4));all.setOnClickListener(v->showDrawer());c.addView(all);
+  return c;}
+ View minimalHome(){LinearLayout c=col();c.setPadding(dp(10),dp(18),dp(10),0);
+  List<App> fl=favs();
+  for(int i=0;i<Math.min(sp.getInt("homecount",8),fl.size());i++){App a=fl.get(i);
+   LinearLayout r=row();r.setPadding(0,dp(11),0,dp(11));
+   r.addView(mono("●  ",10,i%3==0?PINK:i%3==1?VIOLET:0xFF22D3EE));
+   r.addView(serif(low(a),24,W));
+   r.setOnClickListener(v->launch(a));
+   r.setOnLongClickListener(v->{customize(a);return true;});c.addView(r);}
+  TextView all=mono("all apps  ›",13,DIM);all.setPadding(0,dp(18),0,dp(8));
+  all.setOnClickListener(v->showDrawer());c.addView(all);return c;}
+ View mangoHome(){LinearLayout c=col();
+  TextView sub=mono("favorites · tap scribble zone to draw",11,FAINT);c.addView(sub);
+  List<App> fl=favs();LinearLayout r=row();r.setPadding(0,dp(14),0,dp(6));
+  for(int i=0;i<Math.min(5,fl.size());i++){App a=fl.get(i);
+   LinearLayout tile=col();tile.setGravity(Gravity.CENTER);
+   ImageView iv=new ImageView(this);iv.setImageDrawable(a.icon);iv.setBackground(glass(30));
+   iv.setPadding(dp(10),dp(10),dp(10),dp(10));
+   tile.addView(iv,new LinearLayout.LayoutParams(dp(56),dp(56)));
+   TextView lb=mono(low(a),9,DIM);lb.setMaxLines(1);lb.setPadding(0,dp(5),0,0);tile.addView(lb);
+   tile.setOnClickListener(v->launch(a));
+   tile.setOnLongClickListener(v->{customize(a);return true;});
+   r.addView(tile,new LinearLayout.LayoutParams(0,-2,1f));}
+  c.addView(r);
+  TextView facet=pill("facets · change layout",false);
+  facet.setOnClickListener(v->{sp.edit().putString("homestyle","facets").apply();showHome();});
+  LinearLayout.LayoutParams fl2=new LinearLayout.LayoutParams(-2,-2);fl2.topMargin=dp(10);facet.setLayoutParams(fl2);
+  c.addView(facet);return c;}
+ View facetsHome(){LinearLayout c=col();c.addView(serif("choose a layout",26,W));
+  c.addView(mono("this is how home will look · change anytime",11,DIM));
+  String[][] layouts={{"normal","Normal 6×6","clock + icons"},{"minimal","Minimal","text favorites"},
+   {"mango","Mango","big clock + scribble"},{"tiling","Tiling Glow","windows + stats"},
+   {"frame","Frame","phone-frame list"},{"grid","Grid Glass","glass tiles"},
+   {"list","List","favorites list"},{"terminal","Terminal","zsh window"}};
+  for(int i=0;i<layouts.length;i+=2){LinearLayout r=row();r.setPadding(0,dp(10),0,0);
+   for(int j=i;j<Math.min(i+2,layouts.length);j++){String[] lay=layouts[j];
+    LinearLayout card=col();card.setBackground(glass(22));card.setPadding(dp(16),dp(16),dp(16),dp(16));
+    boolean on=lay[0].equals(sp.getString("prevhomestyle","normal"));
+    card.addView(serif(lay[1],19,on?PINK:W));card.addView(mono(lay[2],10,FAINT));
+    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1f);lp.setMargins(dp(4),0,dp(4),0);
+    card.setLayoutParams(lp);
+    card.setOnClickListener(v->{sp.edit().putString("homestyle",lay[0]).putString("prevhomestyle",lay[0]).apply();
+      sleekToast("layout · "+lay[1].toLowerCase(Locale.US));showHome();});
+    r.addView(card);}
+   c.addView(r);}
+  return c;}
+ View tilingHome(){LinearLayout c=col();
+  LinearLayout bar=row();bar.setBackground(outline(0xCC0B0620,0xFF22D3EE,16));
+  bar.setPadding(dp(12),dp(8),dp(12),dp(8));
+  for(int i=1;i<=5;i++){TextView n=mono(" "+i+" ",12,i==1?W:FAINT);
+   if(i==1)n.setBackground(gradPill());bar.addView(n);}
+  bar.addView(mono("  "+new SimpleDateFormat("h:mm",Locale.US).format(new Date()),12,W),
+    new LinearLayout.LayoutParams(0,-2,1f));
+  bar.addView(mono(batteryPct()+"%",12,0xFFA3E635));c.addView(bar);
+  ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo();
+  ((ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);
+  int ramPct=mi.totalMem>0?(int)(100-(mi.availMem*100/mi.totalMem)):0;
+  int opens=0;for(App a:apps)opens+=sp.getInt("count_"+a.pkg,0);
+  c.addView(tileWindow("system","ram "+ramPct+"%  ·  battery "+batteryPct()+"%  ·  "+apps.size()+" apps  ·  "+opens+" opens",ramPct,0xFF22D3EE));
+  List<App> fl=favs();
+  for(int i=0;i<Math.min(6,fl.size());i+=2){LinearLayout r=row();r.setPadding(0,dp(10),0,0);
+   for(int j=i;j<Math.min(i+2,fl.size());j++){App a=fl.get(j);
+    LinearLayout win=col();win.setBackground(outline(0xCC0B0620,j%2==0?VIOLET:PINK,18));
+    win.setPadding(dp(14),dp(12),dp(14),dp(12));
+    LinearLayout hr=row();ImageView iv=new ImageView(this);iv.setImageDrawable(a.icon);
+    hr.addView(iv,new LinearLayout.LayoutParams(dp(26),dp(26)));
+    TextView nm=serif("  "+low(a),17,W);nm.setMaxLines(1);hr.addView(nm);win.addView(hr);
+    win.addView(mono(category(a),10,FAINT));
+    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1f);lp.setMargins(dp(4),0,dp(4),0);
+    win.setLayoutParams(lp);win.setOnClickListener(v->launch(a));
+    win.setOnLongClickListener(v->{customize(a);return true;});r.addView(win);}
+   c.addView(r);}
+  TextView all=mono("swipe up  ·  all apps",11,FAINT);all.setGravity(Gravity.CENTER);
+  all.setPadding(0,dp(14),0,dp(4));all.setOnClickListener(v->showDrawer());c.addView(all);
+  return c;}
+ View tileWindow(String title,String body,int pct,int color){LinearLayout win=col();
+  win.setBackground(outline(0xCC0B0620,color,18));win.setPadding(dp(16),dp(13),dp(16),dp(13));
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(12);win.setLayoutParams(lp);
+  win.addView(mono(title,11,color));win.addView(sans(body,13,W));
+  LinearLayout track=row();track.setBackground(outline(0xFF1B0F33,LINE,8));
+  LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,dp(8));tp.topMargin=dp(10);track.setLayoutParams(tp);
+  View fill=new View(this);fill.setBackgroundColor(color);
+  track.addView(fill,new LinearLayout.LayoutParams(0,-1,Math.max(1,Math.min(100,pct))));
+  track.addView(new Space(this),new LinearLayout.LayoutParams(0,-1,Math.max(1,100-Math.min(100,pct))));
+  win.addView(track);return win;}
+ // ---------- v9: scribble (Mango-style, full) ----------
+ List<float[]> normalizePts(List<float[]> pts,int n){List<float[]> out=new ArrayList<>();
+  if(pts.isEmpty())return out;
+  float minx=1e9f,maxx=-1e9f,miny=1e9f,maxy=-1e9f;
+  for(float[] q:pts){minx=Math.min(minx,q[0]);maxx=Math.max(maxx,q[0]);miny=Math.min(miny,q[1]);maxy=Math.max(maxy,q[1]);}
+  float w=Math.max(1,maxx-minx),h=Math.max(1,maxy-miny),s=Math.max(w,h);
+  for(int i=0;i<n;i++){int idx=(int)((long)i*(pts.size()-1)/Math.max(1,n-1));
+   float[] q=pts.get(idx);out.add(new float[]{(q[0]-minx)/s,(q[1]-miny)/s});}
+  return out;}
+ String encodePts(List<float[]> pts){StringBuilder sb=new StringBuilder();
+  for(float[] q:normalizePts(pts,32)){if(sb.length()>0)sb.append(" ");
+   sb.append(Math.round(q[0]*1000)).append(",").append(Math.round(q[1]*1000));}
+  return sb.toString();}
+ double ptsDistance(List<float[]> a,String encoded){List<float[]> na=normalizePts(a,32);
+  String[] parts=encoded.trim().split(" ");if(parts.length<8||na.isEmpty())return 9;
+  double sum=0;int n=Math.min(32,parts.length);
+  for(int i=0;i<n;i++){String[] xy=parts[i].split(",");if(xy.length<2)continue;
+   double dx=na.get(i)[0]-Integer.parseInt(xy[0])/1000.0;
+   double dy=na.get(i)[1]-Integer.parseInt(xy[1])/1000.0;sum+=Math.sqrt(dx*dx+dy*dy);}
+  return sum/n;}
+ // returns pkg or action:xxx or null
+ String recognizeScribble(List<float[]> pts){if(pts.size()<3)return null;
+  String store=sp.getString("scribble_templates","");
+  String best=null;double bestD=9;
+  if(!store.isEmpty())for(String entry:store.split(";")){String[] f=entry.split("\\|",3);
+   if(f.length<3)continue;double d=ptsDistance(pts,f[2]);
+   if(d<bestD){bestD=d;best=f[1];}}
+  if(best!=null&&bestD<0.22)return best;
+  // letter fallback: shape heuristic
+  float minx=1e9f,maxx=-1e9f,miny=1e9f,maxy=-1e9f;
+  for(float[] q:pts){minx=Math.min(minx,q[0]);maxx=Math.max(maxx,q[0]);miny=Math.min(miny,q[1]);maxy=Math.max(maxy,q[1]);}
+  float w=maxx-minx,h=maxy-miny;char guess=w<h*0.35f?'I':(h<w*0.35f?'T':'O');
+  for(App a:apps)if(disp(a).toUpperCase(Locale.US).startsWith(String.valueOf(guess))&&!hidden(a))return a.pkg;
+  return null;}
+ void runScribbleResult(String result){if(result==null){sleekToast("no match — set up a scribble shortcut");return;}
+  if(result.startsWith("action:")){doAction(result.substring(7));return;}
+  for(App a:apps)if(a.pkg.equals(result)){launch(a);return;}
+  sleekToast("that app is gone");}
+ View scribbleZone(int heightDp,String where){LinearLayout c=col();
+  c.setBackground(outline(0x99120A24,LINE,20));c.setPadding(dp(14),dp(10),dp(14),dp(10));
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(12);c.setLayoutParams(lp);
+  LinearLayout head=row();head.addView(mono("✎ scribble · draw a symbol or letter",11,DIM),
+    new LinearLayout.LayoutParams(0,-2,1f));
+  TextView setup=mono("setup ›",11,PINK);setup.setOnClickListener(v->showScribbleSetup());head.addView(setup);
+  c.addView(head);
+  ScribbleView svv=new ScribbleView(this);
+  svv.paint.setColor(sp.getInt("scribblecolor",0xFF93C5FD));
+  svv.paint.setStrokeWidth(dp(sp.getInt("scribblewidth",5)));
+  c.addView(svv,new LinearLayout.LayoutParams(-1,dp(heightDp)));
+  LinearLayout r=row();r.setPadding(0,dp(8),0,0);
+  TextView clear=pill("clear",false);clear.setTextSize(12);clear.setOnClickListener(v->svv.clear());r.addView(clear);
+  TextView go=pill("open  ›",true);go.setTextSize(12);
+  go.setOnClickListener(v->runScribbleResult(recognizeScribble(svv.pts)));
+  LinearLayout.LayoutParams gl=new LinearLayout.LayoutParams(-2,-2);gl.leftMargin=dp(8);r.addView(go,gl);
+  c.addView(r);
+  svv.setOnTouchListener((v,e)->{boolean handled=svv.onTouchEvent(e);
+   if(e.getAction()==MotionEvent.ACTION_UP&&sp.getBoolean("scribble_auto",true)&&svv.pts.size()>8)
+     new Handler(Looper.getMainLooper()).postDelayed(()->runScribbleResult(recognizeScribble(svv.pts)),350);
+   return handled;});
+  return c;}
+ void showScribbleSetup(){screen="scribblesetup";ScrollView sv=new ScrollView(this);
+  LinearLayout l=col();l.setPadding(dp(22),dp(52),dp(22),dp(28));l.setBackgroundColor(bg());sv.addView(l);
+  l.addView(serif("scribble",32,W));
+  TextView sub=mono("draw a symbol or type letters to open apps, websites or actions",11,DIM);
+  sub.setPadding(0,dp(8),0,dp(10));l.addView(sub);
+  LinearLayout heads=col();heads.setBackground(outline(0xFF3A2A12,0xFFB45309,18));
+  heads.setPadding(dp(16),dp(13),dp(16),dp(13));l.addView(heads);
+  heads.addView(sans("Heads up",14,0xFFFBBF24));
+  heads.addView(sans("Any gesture drawn inside the drawing zone is captured by it and won't scroll, swipe, or perform the normal action. The rest of the screen keeps its normal gestures.",12,0xFFFDE68A));
+  LinearLayout card=col();card.setBackground(glass(24));card.setPadding(dp(18),dp(6),dp(18),dp(10));
+  LinearLayout.LayoutParams cl=new LinearLayout.LayoutParams(-1,-2);cl.topMargin=dp(14);card.setLayoutParams(cl);
+  toggleRow(card,"show on home","drawing zone at bottom of home","scribble_home",false);
+  toggleRow(card,"show on app drawer","drawing zone at bottom of drawer","scribble_drawer",false);
+  toggleRow(card,"auto-open on lift","recognize when you lift your finger","scribble_auto",true);
+  toggleRow(card,"gesture drawing","swipe actions can open scribble","scribble_enabled",false);
+  intRow(card,"stroke width","dp","scribblewidth",new int[]{3,5,7,10});
+  choiceRow(card,"stroke color","ink","scribblecolorname",new String[]{"sky","pink","violet","lime","white"},
+    v->sp.edit().putString("scribblecolorname",v).putInt("scribblecolor",
+      v.equals("pink")?PINK:v.equals("violet")?VIOLET:v.equals("lime")?0xFFA3E635:v.equals("white")?W:0xFF93C5FD).apply());
+  navRow(card,"draw now","full-screen canvas",()->showScribble());
+  l.addView(card);
+  TextView sh=serif("shortcuts",24,W);sh.setPadding(0,dp(20),0,dp(6));l.addView(sh);
+  String store=sp.getString("scribble_templates","");
+  if(store.isEmpty())l.addView(mono("none yet — add one below",12,FAINT));
+  else for(String entry:store.split(";")){String[] f=entry.split("\\|",3);if(f.length<3)continue;
+   LinearLayout r=row();r.setPadding(0,dp(12),0,dp(12));
+   r.addView(serif(f[0],19,W),new LinearLayout.LayoutParams(0,-2,1f));
+   r.addView(mono(f[1].startsWith("action:")?f[1].substring(7):f[1],10,FAINT));
+   TextView rm=mono("  ✕",15,DIM);rm.setOnClickListener(v->{
+     List<String> keep=new ArrayList<>();
+     for(String e2:sp.getString("scribble_templates","").split(";"))if(!e2.equals(entry)&&!e2.isEmpty())keep.add(e2);
+     sp.edit().putString("scribble_templates",String.join(";",keep)).apply();
+     sleekToast("scribble removed");showScribbleSetup();});
+   r.addView(rm);l.addView(r);l.addView(hair(LINE));}
+  TextView add=pill("+  add scribble shortcut",true);
+  add.setOnClickListener(v->showScribbleAdd());
+  LinearLayout.LayoutParams al=new LinearLayout.LayoutParams(-2,-2);al.topMargin=dp(16);add.setLayoutParams(al);l.addView(add);
+  TextView back=pill("←  home",false);back.setOnClickListener(v->showHome());
+  LinearLayout.LayoutParams bl=new LinearLayout.LayoutParams(-2,-2);bl.topMargin=dp(12);back.setLayoutParams(bl);l.addView(back);
+  setRoot(sv);}
+ void showScribbleAdd(){screen="scribbleadd";LinearLayout l=col();
+  l.setPadding(dp(22),dp(52),dp(22),dp(24));l.setBackgroundColor(bg());
+  l.addView(serif("new scribble",28,W));
+  l.addView(mono("1 · draw it   2 · name it   3 · pick what it opens",11,DIM));
+  ScribbleView svv=new ScribbleView(this);
+  svv.paint.setColor(sp.getInt("scribblecolor",0xFF93C5FD));
+  svv.paint.setStrokeWidth(dp(sp.getInt("scribblewidth",5)));
+  LinearLayout.LayoutParams sl=new LinearLayout.LayoutParams(-1,dp(300));sl.topMargin=dp(14);
+  l.addView(svv,sl);
+  EditText name=new EditText(this);name.setHint("name · e.g. heart, S, zigzag");
+  name.setTextColor(W);name.setHintTextColor(FAINT);name.setTypeface(POP);
+  name.setBackground(outline(GLASS,LINE,14));name.setPadding(dp(14),dp(12),dp(14),dp(12));
+  LinearLayout.LayoutParams nl=new LinearLayout.LayoutParams(-1,-2);nl.topMargin=dp(12);l.addView(name,nl);
+  LinearLayout r=row();r.setPadding(0,dp(14),0,0);
+  TextView clear=pill("clear",false);clear.setOnClickListener(v->svv.clear());r.addView(clear);
+  TextView pick=pill("pick app  ›",true);pick.setOnClickListener(v->{
+    if(svv.pts.size()<5){sleekToast("draw your symbol first");return;}
+    String nm=name.getText().toString().trim();if(nm.isEmpty())nm="scribble";
+    final String fnm=nm.replace("|","").replace(";","");
+    pickApp(a->{String entry=fnm+"|"+a.pkg+"|"+encodePts(svv.pts);
+      String cur=sp.getString("scribble_templates","");
+      sp.edit().putString("scribble_templates",cur.isEmpty()?entry:cur+";"+entry).apply();
+      sleekToast("scribble saved · "+fnm+" → "+low(a));showScribbleSetup();});});
+  LinearLayout.LayoutParams pl=new LinearLayout.LayoutParams(-2,-2);pl.leftMargin=dp(8);r.addView(pick,pl);
+  TextView act=pill("pick action",false);act.setOnClickListener(v->{
+    if(svv.pts.size()<5){sleekToast("draw your symbol first");return;}
+    String nm=name.getText().toString().trim();if(nm.isEmpty())nm="scribble";
+    final String fnm=nm.replace("|","").replace(";","");
+    menuDialog("action",new String[]{"drawer","search","notifications","edit","widgets","settings","scribble"},
+      w->{String[] acts={"drawer","search","notifications","edit","widgets","settings","scribble"};
+        String entry=fnm+"|action:"+acts[w]+"|"+encodePts(svv.pts);
+        String cur=sp.getString("scribble_templates","");
+        sp.edit().putString("scribble_templates",cur.isEmpty()?entry:cur+";"+entry).apply();
+        sleekToast("scribble saved · "+fnm);showScribbleSetup();});});
+  LinearLayout.LayoutParams al2=new LinearLayout.LayoutParams(-2,-2);al2.leftMargin=dp(8);r.addView(act,al2);
+  l.addView(r);
+  TextView back=pill("←  back",false);back.setOnClickListener(v->showScribbleSetup());
+  LinearLayout.LayoutParams bl=new LinearLayout.LayoutParams(-2,-2);bl.topMargin=dp(14);back.setLayoutParams(bl);l.addView(back);
+  setRoot(l);}
+
+ // ---------- v9.1: custom status icons ----------
+ static final String[] BATTERY_STYLES={"pill","ring","bar","segmented","percent","bolt","dot","off"};
+ static final String[] WIFI_STYLES={"arcs","bars","dot","text","off"};
+ static final String[] CLOCK_PRESETS={"Stacked Bold","Inline Sleek","Mono Terminal","Minimal Small","Huge Aurora","Date First","Battery + Date","24h Clean","No Clock"};
+ boolean batteryCharging(){try{Intent i=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+   int st=i.getIntExtra(BatteryManager.EXTRA_STATUS,-1);
+   return st==BatteryManager.BATTERY_STATUS_CHARGING||st==BatteryManager.BATTERY_STATUS_FULL;}
+  catch(Exception e){return false;}}
+ int wifiLevel(){try{android.net.wifi.WifiManager wm=(android.net.wifi.WifiManager)
+    getApplicationContext().getSystemService(WIFI_SERVICE);
+   if(wm==null||!wm.isWifiEnabled())return -1;
+   int rssi=wm.getConnectionInfo().getRssi();
+   return android.net.wifi.WifiManager.calculateSignalLevel(rssi,5);}
+  catch(Exception e){return -1;}}
+ class BatteryIconView extends View{Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+  BatteryIconView(Context c){super(c);}
+  protected void onMeasure(int w,int h){setMeasuredDimension(dp(46),dp(22));}
+  protected void onDraw(Canvas cv){String style=sp.getString("batterystyle","pill");
+   int pct=batteryPct();boolean ch=batteryCharging();
+   int col=pct<=15?0xFFF87171:pct<=35?0xFFFBBF24:accent();
+   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(2));p.setColor(DIM);
+   if(style.equals("ring")){p.setColor(0xFF3A2A5E);cv.drawCircle(dp(11),dp(11),dp(8),p);
+    p.setColor(col);cv.drawArc(dp(3),dp(3),dp(19),dp(19),-90,pct*3.6f,false,p);
+    p.setStyle(Paint.Style.FILL);p.setColor(W);p.setTextSize(dp(10));p.setTypeface(POP);
+    cv.drawText(pct+(ch?"⚡":"%"),dp(24),dp(15),p);}
+   else if(style.equals("bar")||style.equals("segmented")){p.setColor(0xFF3A2A5E);
+    cv.drawRoundRect(dp(1),dp(6),dp(34),dp(16),dp(4),dp(4),p);
+    p.setStyle(Paint.Style.FILL);p.setColor(col);
+    if(style.equals("bar"))cv.drawRoundRect(dp(3),dp(8),dp(3+30*pct/100),dp(14),dp(3),dp(3),p);
+    else for(int i=0;i<5;i++){if(pct>i*20)cv.drawRect(dp(4+i*6),dp(8),dp(8+i*6),dp(14),p);}
+    p.setColor(W);p.setTextSize(dp(10));p.setTypeface(POP);cv.drawText(ch?"⚡":pct+"",dp(37),dp(15),p);}
+   else if(style.equals("percent")){p.setStyle(Paint.Style.FILL);p.setColor(col);
+    p.setTextSize(dp(13));p.setTypeface(POP);cv.drawText(pct+"%"+(ch?" ⚡":""),0,dp(16),p);}
+   else if(style.equals("bolt")){p.setStyle(Paint.Style.FILL);p.setColor(ch?0xFFFBBF24:col);
+    p.setTextSize(dp(16));p.setTypeface(POP);cv.drawText("⚡"+pct,0,dp(17),p);}
+   else if(style.equals("dot")){p.setStyle(Paint.Style.FILL);p.setColor(col);
+    cv.drawCircle(dp(8),dp(11),dp(4+Math.max(1,pct/25)),p);
+    p.setColor(W);p.setTextSize(dp(10));p.setTypeface(POP);cv.drawText(pct+"",dp(18),dp(15),p);}
+   else{p.setColor(DIM);cv.drawRoundRect(dp(1),dp(5),dp(30),dp(17),dp(5),dp(5),p);
+    p.setStyle(Paint.Style.FILL);p.setColor(col);
+    cv.drawRoundRect(dp(3),dp(7),dp(3+26*pct/100),dp(15),dp(3),dp(3),p);
+    p.setColor(DIM);cv.drawRect(dp(31),dp(9),dp(34),dp(13),p);
+    p.setColor(W);p.setTextSize(dp(10));p.setTypeface(POP);cv.drawText(ch?"⚡":pct+"",dp(37),dp(15),p);}}}
+ class WifiIconView extends View{Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+  WifiIconView(Context c){super(c);}
+  protected void onMeasure(int w,int h){setMeasuredDimension(dp(34),dp(22));}
+  protected void onDraw(Canvas cv){String style=sp.getString("wifistyle","arcs");
+   int lvl=wifiLevel();int col=lvl<0?FAINT:accent();
+   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(2));p.setStrokeCap(Paint.Cap.ROUND);
+   if(style.equals("bars")){p.setStyle(Paint.Style.FILL);
+    for(int i=0;i<4;i++){p.setColor(lvl>i?col:0xFF3A2A5E);
+     cv.drawRoundRect(dp(2+i*7),dp(18-(i+1)*4),dp(6+i*7),dp(19),dp(2),dp(2),p);}}
+   else if(style.equals("dot")){p.setStyle(Paint.Style.FILL);p.setColor(col);
+    cv.drawCircle(dp(8),dp(11),dp(3+Math.max(0,lvl)),p);
+    p.setColor(W);p.setTextSize(dp(10));p.setTypeface(POP);
+    cv.drawText(lvl<0?"off":"wifi",dp(16),dp(15),p);}
+   else if(style.equals("text")){p.setStyle(Paint.Style.FILL);p.setColor(col);
+    p.setTextSize(dp(11));p.setTypeface(POP);cv.drawText(lvl<0?"wifi off":"wifi "+lvl+"/4",0,dp(15),p);}
+   else{for(int i=0;i<3;i++){p.setColor(lvl>i?col:0xFF3A2A5E);
+     float r=dp(5+i*5);cv.drawArc(dp(15)-r,dp(19)-r,dp(15)+r,dp(19)+r,-135,90,false,p);}
+    p.setStyle(Paint.Style.FILL);p.setColor(lvl>0?col:FAINT);
+    cv.drawCircle(dp(15),dp(19),dp(2),p);}}}
+ View statusIconsRow(){LinearLayout r=row();
+  String pos=sp.getString("statuspos","right");
+  if(pos.equals("right"))r.addView(new Space(this),new LinearLayout.LayoutParams(0,-2,1f));
+  if(sp.getBoolean("statusclock",false))
+   r.addView(mono(new SimpleDateFormat(sp.getBoolean("clock24",false)?"HH:mm":"h:mm",Locale.US).format(new Date())+"  ",12,DIM));
+  if(!sp.getString("wifistyle","arcs").equals("off"))r.addView(new WifiIconView(this));
+  if(!sp.getString("batterystyle","pill").equals("off")){
+   LinearLayout.LayoutParams bl=new LinearLayout.LayoutParams(-2,-2);bl.leftMargin=dp(8);
+   r.addView(new BatteryIconView(this),bl);}
+  if(pos.equals("left"))r.addView(new Space(this),new LinearLayout.LayoutParams(0,-2,1f));
+  r.setOnLongClickListener(v->{showSettings("look");return true;});
+  return r;}
+ // ---------- clock/date presets ----------
+ void applyClockPreset(String name){SharedPreferences.Editor e=sp.edit();
+  e.putString("clockpreset",name).putBoolean("showclock",true).putBoolean("showdate",true);
+  if(name.equals("Stacked Bold"))e.putString("clockstyle","stacked").putInt("clocksize",92)
+    .putString("datefmt","EEEE  MMM  d").putBoolean("showbattery",false);
+  else if(name.equals("Inline Sleek"))e.putString("clockstyle","inline").putInt("clocksize",64)
+    .putString("datefmt","EEEE  MMM  d");
+  else if(name.equals("Mono Terminal"))e.putString("clockstyle","mono").putInt("clocksize",48)
+    .putString("datefmt","yyyy-MM-dd").putBoolean("clock24",true);
+  else if(name.equals("Minimal Small"))e.putString("clockstyle","inline").putInt("clocksize",36)
+    .putString("datefmt","EEE, MMM d");
+  else if(name.equals("Huge Aurora"))e.putString("clockstyle","stacked").putInt("clocksize",104)
+    .putString("bgpreset","aurora").putInt("bgintensity",75);
+  else if(name.equals("Date First"))e.putString("clockstyle","inline").putInt("clocksize",44)
+    .putString("datefmt","EEEE, MMMM d");
+  else if(name.equals("Battery + Date"))e.putString("clockstyle","inline").putInt("clocksize",60)
+    .putBoolean("showbattery",true);
+  else if(name.equals("24h Clean"))e.putString("clockstyle","inline").putInt("clocksize",60)
+    .putBoolean("clock24",true).putString("datefmt","EEE, MMM d");
+  else if(name.equals("No Clock"))e.putBoolean("showclock",false);
+  e.apply();sleekToast("clock · "+name.toLowerCase(Locale.US));}
+ void showClockPresets(){screen="clockpresets";ScrollView sv=new ScrollView(this);
+  LinearLayout l=col();l.setPadding(dp(22),dp(52),dp(22),dp(28));l.setBackgroundColor(bg());sv.addView(l);
+  l.addView(serif("clock + date",30,W));
+  TextView sub=mono("presets · tap to apply, tweak after",11,DIM);
+  sub.setPadding(0,dp(8),0,dp(12));l.addView(sub);
+  for(String name:CLOCK_PRESETS){LinearLayout card=col();card.setBackground(glass(24));
+   card.setPadding(dp(18),dp(14),dp(18),dp(14));
+   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(10);card.setLayoutParams(lp);
+   boolean on=name.equals(sp.getString("clockpreset",""));
+   card.addView(serif(name.equals("Stacked Bold")||name.equals("Huge Aurora")
+     ?new SimpleDateFormat("h",Locale.US).format(new Date())+"\n"+new SimpleDateFormat("mm",Locale.US).format(new Date())
+     :name.equals("No Clock")?"—":new SimpleDateFormat("h:mm",Locale.US).format(new Date()),
+     name.equals("Minimal Small")?26:40,on?PINK:W));
+   card.addView(mono(name+"  ·  "+new SimpleDateFormat("EEEE, MMM d",Locale.US).format(new Date()),11,FAINT));
+   card.setOnClickListener(v->{applyClockPreset(name);showHome();});l.addView(card);}
+  TextView back=pill("←  settings",false);back.setOnClickListener(v->showSettings("look"));
+  LinearLayout.LayoutParams bl=new LinearLayout.LayoutParams(-2,-2);bl.topMargin=dp(18);back.setLayoutParams(bl);l.addView(back);
+  setRoot(sv);}
+ // ---------- root / RR tab ----------
+ boolean rootDetected(){String[] pkgs={"com.topjohnwu.magisk","com.sleekmagisk.app",
+    "me.weishu.kernelsu","me.bmax.apatch"};
+  for(String pk:pkgs)try{getPackageManager().getPackageInfo(pk,0);return true;}catch(Exception e){}
+  String[] paths={"/system/bin/su","/system/xbin/su","/sbin/su","/data/adb/magisk","/data/adb/ksu"};
+  for(String pa:paths)if(new java.io.File(pa).exists())return true;
+  return sp.getBoolean("root_forceshow",false);}
+ void runRoot(String label,String cmd){new Thread(()->{String out="";boolean ok=false;
+   try{java.lang.Process pr=Runtime.getRuntime().exec(new String[]{"su","-c",cmd});
+     java.io.BufferedReader br=new java.io.BufferedReader(new java.io.InputStreamReader(pr.getInputStream()));
+     String line;StringBuilder sb=new StringBuilder();
+     while((line=br.readLine())!=null&&sb.length()<600)sb.append(line).append("\n");
+     ok=pr.waitFor()==0;out=sb.toString().trim();}
+   catch(Exception ex){out=ex.getClass().getSimpleName();}
+   final boolean fok=ok;final String fout=out;
+   runOnUiThread(()->sleekToast(label+(fok?" ✓":" ✗")+(fout.isEmpty()?"":" · "+fout.replace("\n"," "))));
+  }).start();}
+ void confirmRoot(String title,String msg,String cmd){
+  new AlertDialog.Builder(this).setTitle(title).setMessage(msg)
+   .setNegativeButton("cancel",null)
+   .setPositiveButton("do it",(d,w)->runRoot(title,cmd)).show();}
+ void openPkg(String pk,String label){try{Intent i=getPackageManager().getLaunchIntentForPackage(pk);
+    if(i==null)throw new Exception("no");startActivity(i);}
+   catch(Exception e){sleekToast(label+" not found");}}
+
 }

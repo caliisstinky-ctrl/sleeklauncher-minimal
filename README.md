@@ -2,13 +2,15 @@
 Full UI redo: Kitsune Sleek dark glass, Poppins Regular, floating glass dock, glance card, search pill (toggleable). Installs over v7.3.2, settings kept.
 
 # Sleek Launcher Minimal v7.3.0 (Dec 30, 2026 overnight audit)
-Research: RESEARCH.md (Niagara/Nova/Smart/Lawnchair/Kvaesitso/Olauncher/Ratio/Total/Hyperion/Microsoft).
+Research: ~/workspace/sleek-launcher/RESEARCH.md (Niagara/Nova/Smart/Lawnchair/Kvaesitso/Olauncher/Ratio/Total/Hyperion/Microsoft).
 Fixes: hold-home double-fire guard + layout/drawer quick chips in menu; app menu regrouped 14->11 rows (split/info/force-stop/uninstall last, state labels); settings scroll preserved, dead ? removed, jump menu; A-Z wave rail in grid-glass too + nearest-letter jump; search initials/original/package + empty state; minute clock tick; wallpaper-visible toggle (picker was dead); notifications gesture; system-app uninstall routes to App info; safe grid initials.
-Installs over v7.2.0 (same package/cert, 720->730). 
+Installs over v7.2.0 (same package/cert, 720->730). Emulator VPS test blocked (SSH publickey denied from this VM) — preview renders only, on-device verdict pending.
+
 # Sleek Launcher Minimal v5.0.0
 
 By Cali. Vibe coded with Muse.
 
+Support: https://ko-fi.com/funsizedcali
 
 Package com.sleeklauncher.minimal (fresh identity, installs alongside Sleek Reborn Glow; pick Sleek Launcher as default home)
 Original code/art, Mango/Nuage-inspired minimal patterns only.
@@ -30,25 +32,6 @@ Researched Mango Scribble: sketchpad widget, draw letter to find/open app, custo
 ## v5.0.0 Mad pristine (all minimalist launchers)
 Research notes: RESEARCH.md. Polished spacing/typography, fade/slide transitions, drawer Frequent/Recent + expanded categories, focus mindful pause, settings reorganized. Gesture drawing + home menu retained. Installs over v3.1.0.
 
-## Setup / build
-
-Credit: Cali.
-
-Requirements: JDK 17+, `zip`, and the Android SDK with platform
-`android-34` and build-tools `34.0.0`. Point the scripts at your SDK with
-`ANDROID_HOME` (or `ANDROID_SDK_ROOT`); `JAVA_HOME` is optional if `javac`
-is on your `PATH`.
-
-```sh
-export ANDROID_HOME="$HOME/Android/Sdk"   # adjust to your SDK location
-./setup.sh --check   # verify JDK + Android SDK only
-./setup.sh           # verify, then build via build.sh / Gradle if present
-```
-
-If the executable bit was not preserved when this repo was pushed/uploaded,
-run `chmod +x setup.sh build.sh` first, or invoke them as `bash setup.sh`.
-
-The build is debug-signed with a locally generated debug keystore
-(`debug.keystore`, git-ignored — never commit a real signing key). The
-resulting APK is written under `build/` (or
-`app/build/outputs/apk/debug/` for the manual/Gradle layout).
+## v9.0.0
+Default Normal 6x6, 14 presets, Mango Scribble, theme creator, animated backgrounds, 24 toast presets, custom battery/wifi status icons, clock/date presets, settings tab icons, root-only RR/custom ROM tab. See RELEASE_NOTES.md.
+Build: place Poppins Regular at assets/fonts/poppins_regular.ttf (OFL text included), then run build.sh with Android SDK 34 + JDK 17+.
