@@ -1,3 +1,13 @@
+# SleekLauncher v9.1.0
+By Cali. Vibe coded with Muse.
+- Renamed to just **SleekLauncher** (app label; package unchanged so it installs over v9.0.0, settings/favorites kept).
+- Fresh-install default is now **Minimal Clock**: huge centered clock + date, aurora animated background, 4 favorite icons, smart search pill, floating glass dock. Upgrades keep their current setup (never reset).
+- The other two concepts are presets right under it: **Tiling Glow** and **Text List** (16 presets total). Every preset is fully customizable after applying — layout, clock size/style/alignment, background, accent, icons, dock, search, scribble, toast all stay live in Settings + Theme Creator; hold a preset card to apply it and jump straight into Theme Creator. Nothing locks.
+- New clock alignment setting (left/center/right) in Settings > Home and Theme Creator; included in theme save/export.
+- **Monet wallpaper coloring**, customizable + live: Settings > Look > Monet (also Theme Creator + Wallpaper screen). Mode off / accent only / full; source wallpaper colors or system dynamic; intensity 25–100%; per-part toggles for glass borders+dock, clock, animated background; detected color shown as hex, re-read button, auto re-reads when you return to the launcher. Hue is kept, saturation/value lifted so it stays readable on AMOLED. Off by default so Minimal Clock keeps its Sleek violet out of the box.
+- Concepts v2: sleek-design/concepts-2027-01-02-launcher-v2/ (3 minimal, 3 default-home, 3 fun).
+- No INTERNET. Not device-tested yet.
+
 # Sleek Launcher v8.0.0
 By Cali. Vibe coded with Muse.
 - Full UI redo: Kitsune Sleek dark glass (pink-violet gradient cards, lavender hairlines, AMOLED black), Poppins Regular everywhere

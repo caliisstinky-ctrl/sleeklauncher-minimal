@@ -1,8 +1,7 @@
 package com.sleeklauncher.minimal;
 import android.app.*;import android.content.*;import android.content.pm.LauncherApps;import android.content.pm.ShortcutInfo;import android.content.pm.*;import android.graphics.*;import android.graphics.drawable.*;import android.os.*;import android.text.*;import android.view.*;import android.view.inputmethod.InputMethodManager;import android.widget.*;
 import java.util.*;import java.text.SimpleDateFormat;
-// Sleek Launcher v9.0.0 — original code. Calm structure Vincent
-// pointed at, refined to Sleek taste: Phantom Violet AMOLED, violet glass
+// SleekLauncher v9.1.0 — original code. Calm structure, refined to Sleek taste: Phantom Violet AMOLED, violet glass
 // hairlines, pink micro-dot, serif+mono lowercase, huge clock, phone-frame list.
 public class MainActivity extends Activity{
  static class App{String label,pkg,cls;Drawable icon;App(String l,String p,String c,Drawable i){label=l;pkg=p;cls=c;icon=i;}}
@@ -26,10 +25,12 @@ public class MainActivity extends Activity{
    .putString("drawerstyle",sp.getString("drawerstyle","list")).apply();
   if(!sp.getBoolean("v80fire",false))sp.edit().putBoolean("v80fire",true).putBoolean("dock",true).putBoolean("glance",true).putBoolean("searchpill",true).apply();
   if(!sp.getBoolean("v90sleek",false)){SharedPreferences.Editor e9=sp.edit();e9.putBoolean("v90sleek",true);
-   if(freshInstall)e9.putString("homestyle","normal").putString("preset","Default Normal 6x6")
-     .putInt("gridcols",6).putInt("gridrows",6).putInt("iconsize",46).putBoolean("showlabels",true)
+   if(freshInstall)e9.putString("homestyle","minimalclock").putString("preset","Minimal Clock")
+     .putInt("gridcols",6).putInt("gridrows",6).putInt("iconsize",54).putBoolean("showlabels",true)
      .putBoolean("dock",true).putBoolean("searchpill",true).putBoolean("glance",false)
-     .putInt("clocksize",56).putString("clockstyle","inline").putString("bgpreset","aurora").putInt("bgintensity",40);
+     .putBoolean("favicons",true).putBoolean("scribble_home",false).putString("clockalign","center")
+     .putString("datefmt","EEE, MMM d").putInt("homecount",4)
+     .putInt("clocksize",92).putString("clockstyle","inline").putString("bgpreset","aurora").putInt("bgintensity",55);
    e9.putString("bgpreset",sp.getString("bgpreset","aurora")).putInt("bgintensity",sp.getInt("bgintensity",55))
      .putInt("bgspeed",sp.getInt("bgspeed",100)).putString("toastpreset",sp.getString("toastpreset","sleek slide"))
      .putBoolean("toastanimated",sp.getBoolean("toastanimated",true)).putInt("toastduration",sp.getInt("toastduration",2200))
@@ -50,7 +51,44 @@ public class MainActivity extends Activity{
  boolean fav(App a){return sp.getBoolean("fav_"+a.pkg,false);}
  boolean hidden(App a){return sp.getBoolean("hide_"+a.pkg,false);}
  int dp(int v){return (int)(v*getResources().getDisplayMetrics().density);}
- int accent(){return sp.getInt("accent",VIOLET);}
+ int accent(){int base=sp.getInt("accent",VIOLET);
+  return monetOn()?blend(base,monetColor(),monetAmt()):base;}
+ // ---------- Monet wallpaper coloring (customizable, live) ----------
+ int monetCache=0;long monetAt=0;
+ boolean monetOn(){return !sp.getString("monetmode","off").equals("off");}
+ boolean monetFull(){return sp.getString("monetmode","off").equals("full");}
+ float monetAmt(){return sp.getInt("monetintensity",75)/100f;}
+ int blend(int a,int b,float t){t=Math.max(0,Math.min(1,t));
+  return Color.rgb((int)(Color.red(a)+(Color.red(b)-Color.red(a))*t),
+   (int)(Color.green(a)+(Color.green(b)-Color.green(a))*t),
+   (int)(Color.blue(a)+(Color.blue(b)-Color.blue(a))*t));}
+ int monetRaw(){ // extracted color, cached 10s; wallpaper primary or system dynamic
+  if(monetCache!=0&&System.currentTimeMillis()-monetAt<10000)return monetCache;
+  int c=0;
+  try{
+   if(sp.getString("monetsource","wallpaper").equals("system")&&Build.VERSION.SDK_INT>=31)
+    c=getColor(android.R.color.system_accent1_200);
+   if(c==0){WallpaperColors wc=WallpaperManager.getInstance(this)
+     .getWallpaperColors(WallpaperManager.FLAG_SYSTEM);
+    if(wc!=null){c=wc.getPrimaryColor().toArgb();
+     // too dark/light to read as accent -> use secondary, else lift it
+     float[] hsv=new float[3];Color.colorToHSV(c,hsv);
+     if((hsv[2]<0.25f||hsv[1]<0.12f)&&wc.getSecondaryColor()!=null)
+      c=wc.getSecondaryColor().toArgb();}}
+   if(c==0&&Build.VERSION.SDK_INT>=31)c=getColor(android.R.color.system_accent1_200);
+  }catch(Exception e){}
+  if(c==0)c=VIOLET;
+  // normalize: readable saturation/value on AMOLED, keep the hue
+  float[] hsv=new float[3];Color.colorToHSV(c,hsv);
+  hsv[1]=Math.max(0.35f,Math.min(0.95f,hsv[1]));hsv[2]=Math.max(0.55f,Math.min(1f,hsv[2]));
+  monetCache=Color.HSVToColor(hsv);monetAt=System.currentTimeMillis();
+  return monetCache;}
+ int monetColor(){return monetRaw();}
+ String monetHex(){return String.format("#%06X",0xFFFFFF&monetRaw());}
+ void monetRefresh(){monetCache=0;monetAt=0;}
+ int monetTint(int base,String part){ // full mode only, per-part toggle
+  if(!monetFull()||!sp.getBoolean("monet_"+part,true))return base;
+  return blend(base,monetColor(),monetAmt()*0.85f);}
  int elI(String id,String k,int def){return sp.getInt("el_"+id+"_"+k,def);}
  String elS(String id,String k,String def){return sp.getString("el_"+id+"_"+k,def);}
  int elColor(String id,int def){return sp.getInt("el_"+id+"_color",def);}
@@ -68,8 +106,11 @@ public class MainActivity extends Activity{
  TextView sans(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setTypeface(POP);t.setIncludeFontPadding(false);return t;}
  View hair(int color){View v=new View(this);v.setBackgroundColor(color);v.setLayoutParams(new LinearLayout.LayoutParams(-1,Math.max(1,dp(1))));return v;}
  GradientDrawable outline(int fill,int stroke,int radius){GradientDrawable g=new GradientDrawable();g.setColor(fill);g.setCornerRadius(dp(radius));g.setStroke(Math.max(1,dp(1)),stroke);return g;}
- GradientDrawable glass(int radius){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xE61A0B26,0xE60D0618});g.setCornerRadius(dp(radius));g.setStroke(Math.max(1,dp(1)),LINE);return g;}
- GradientDrawable gradPill(){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{PINK,VIOLET,DEEP});g.setCornerRadius(dp(28));return g;}
+ GradientDrawable glass(int radius){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xE61A0B26,0xE60D0618});g.setCornerRadius(dp(radius));g.setStroke(Math.max(1,dp(1)),monetTint(LINE,"glass"));return g;}
+ GradientDrawable gradPill(){int a=monetOn()?blend(PINK,monetColor(),monetAmt()):PINK;
+  int b=monetOn()?blend(VIOLET,monetColor(),monetAmt()):VIOLET;
+  int c=monetOn()?blend(DEEP,monetColor(),monetAmt()*0.8f):DEEP;
+  GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{a,b,c});g.setCornerRadius(dp(28));return g;}
  void setRoot(View v){FrameLayout root=new FrameLayout(this);rootView=root;
   GradientDrawable gbg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
    new int[]{Color.BLACK,Color.BLACK,0xFF120826});root.setBackground(gbg);root.addView(v,new FrameLayout.LayoutParams(-1,-1));
@@ -125,26 +166,31 @@ public class MainActivity extends Activity{
   if(sp.getBoolean("showclock",true)&&sp.getString("clockstyle","inline").equals("stacked")){
    String hh=new SimpleDateFormat(sp.getBoolean("clock24",false)?"HH":"h",Locale.US).format(new Date());
    String mm=new SimpleDateFormat("mm",Locale.US).format(new Date());
-   TextView c1=serif(hh,sp.getInt("clocksize",88),W);c1.setPadding(dp(28),0,0,0);
+   TextView c1=serif(hh,sp.getInt("clocksize",88),monetTint(W,"clock"));alignClock(c1);
    c1.setOnLongClickListener(v->{showHomeMenu();return true;});l.addView(c1);
-   TextView c2=serif(mm,sp.getInt("clocksize",88),W);c2.setPadding(dp(28),0,0,0);
+   TextView c2=serif(mm,sp.getInt("clocksize",88),monetTint(W,"clock"));alignClock(c2);
    c2.setOnLongClickListener(v->{showHomeMenu();return true;});l.addView(c2);
    LinearLayout hr=row();hr.setPadding(0,dp(14),0,dp(12));View line=hair(elColor("hairline",VIOLET));
    int lw=(int)(getResources().getDisplayMetrics().widthPixels*sp.getInt("linew",62)/100f);
-   hr.addView(line,new LinearLayout.LayoutParams(lw,Math.max(1,dp(1))));l.addView(hr);}
-  else if(sp.getBoolean("showclock",true)){TextView clock=serif(elS("clock","label","").isEmpty()?time:elS("clock","label",""),sp.getInt("clocksize",76),W);
-   applyEl(clock,"clock",sp.getInt("clocksize",76),W,"serif");
-   clock.setPadding(dp(28),0,0,0);clock.setOnLongClickListener(v->{showHomeMenu();return true;});l.addView(clock);
+   LinearLayout.LayoutParams hlp=new LinearLayout.LayoutParams(lw,Math.max(1,dp(1)));
+   if(sp.getString("clockalign","left").equals("center"))hlp.gravity=Gravity.CENTER_HORIZONTAL;
+   hr.addView(line,hlp);l.addView(hr);}
+  else if(sp.getBoolean("showclock",true)){TextView clock=serif(elS("clock","label","").isEmpty()?time:elS("clock","label",""),sp.getInt("clocksize",76),monetTint(W,"clock"));
+   applyEl(clock,"clock",sp.getInt("clocksize",76),monetTint(W,"clock"),"serif");
+   alignClock(clock);clock.setOnLongClickListener(v->{showHomeMenu();return true;});l.addView(clock);
    LinearLayout hr=row();hr.setPadding(0,dp(14),0,dp(12));View line=hair(elColor("hairline",VIOLET));line.setAlpha(elI("hairline","opacity",100)/100f);
    int lw=(int)(getResources().getDisplayMetrics().widthPixels*sp.getInt("linew",62)/100f);
-   hr.addView(line,new LinearLayout.LayoutParams(lw,Math.max(1,dp(1))));l.addView(hr);}
+   LinearLayout.LayoutParams hlp2=new LinearLayout.LayoutParams(lw,Math.max(1,dp(1)));
+   if(sp.getString("clockalign","left").equals("center"))hlp2.gravity=Gravity.CENTER_HORIZONTAL;
+   hr.addView(line,hlp2);l.addView(hr);}
   if(sp.getBoolean("showdate",true)){String df=sp.getString("datefmt","EEEE  MMM  d");
    TextView d=mono((elS("date","label","").isEmpty()?new SimpleDateFormat(df,Locale.US).format(new Date()):elS("date","label",""))
      +(sp.getBoolean("showbattery",false)?"   ·   "+batteryPct()+"%":""),15,DIM);
    applyEl(d,"date",15,DIM,"mono");
-   d.setPadding(dp(64+elI("date","x",0)),dp(elI("date","y",0)),0,0);d.setLetterSpacing(0.04f);
-   LinearLayout drow=row();drow.addView(d);
-   TextView dot=sans(" ●",8,PINK);dot.setAlpha(elI("dot","opacity",100)/100f);
+   boolean ctr=sp.getString("clockalign","left").equals("center");
+   d.setPadding(dp((ctr?0:64)+elI("date","x",0)),dp(elI("date","y",0)),0,0);d.setLetterSpacing(0.04f);
+   LinearLayout drow=row();if(ctr)drow.setGravity(Gravity.CENTER);drow.addView(d);
+   TextView dot=sans(" ●",8,monetOn()?monetColor():PINK);dot.setAlpha(elI("dot","opacity",100)/100f);
    if(sp.getBoolean("pinkdot",true))drow.addView(dot);l.addView(drow);}
   // placed widgets (compact hairline cards in the empty field)
   for(String w:new String[]{"clockdate","specs","screentime","weather","notes"})
@@ -155,6 +201,7 @@ public class MainActivity extends Activity{
   else if(hs.equals("grid"))l.addView(gridHome());
   else if(hs.equals("list"))l.addView(listHome());
   else if(hs.equals("normal"))l.addView(normalHome());
+  else if(hs.equals("minimalclock"))l.addView(minimalClockHome());
   else if(hs.equals("minimal"))l.addView(minimalHome());
   else if(hs.equals("mango"))l.addView(mangoHome());
   else if(hs.equals("tiling"))l.addView(tilingHome());
@@ -363,7 +410,7 @@ public class MainActivity extends Activity{
      else showSettings("look");});
    card.addView(r);}
   card.addView(hair(LINE));
-  TextView foot=mono("sleek  v9.0.0",11,FAINT);foot.setPadding(dp(18),dp(12),dp(18),dp(14));foot.setLetterSpacing(0.08f);
+  TextView foot=mono("sleeklauncher  v9.1.0",11,FAINT);foot.setPadding(dp(18),dp(12),dp(18),dp(14));foot.setLetterSpacing(0.08f);
   card.addView(foot);l.addView(card,1);}
  // ---------- widgets picker ----------
  void showWidgets(){screen="widgets";FrameLayout wrap=new FrameLayout(this);wrap.setBackgroundColor(bg());
@@ -700,7 +747,7 @@ public class MainActivity extends Activity{
     r.addView(tile);}
    card.addView(r);}
   LinearLayout chips=row();chips.setPadding(0,dp(10),0,0);
-  for(String hs:new String[]{"normal","minimal","mango","tiling"}){TextView ch=pill(hs,hs.equals(sp.getString("homestyle","frame")));
+  for(String hs:new String[]{"minimalclock","normal","minimal","tiling"}){TextView ch=pill(hs,hs.equals(sp.getString("homestyle","frame")));
    ch.setTextSize(12);ch.setPadding(dp(12),dp(6),dp(12),dp(6));
    ch.setOnClickListener(v->{sp.edit().putString("homestyle",hs).apply();dlg.dismiss();showHome();});
    LinearLayout.LayoutParams cl2=new LinearLayout.LayoutParams(-2,-2);cl2.rightMargin=dp(6);chips.addView(ch,cl2);}
@@ -711,7 +758,7 @@ public class MainActivity extends Activity{
    ch.setOnClickListener(v->{sp.edit().putString("drawerstyle",ds.startsWith("grid")?"grid":"list").apply();dlg.dismiss();showDrawer();});
    LinearLayout.LayoutParams cl3=new LinearLayout.LayoutParams(-2,-2);cl3.rightMargin=dp(6);chips2.addView(ch,cl3);}
   card.addView(chips2);
-  TextView foot=mono("sleek  v9.0.0  ·  hold empty home = this menu",11,FAINT);
+  TextView foot=mono("sleeklauncher  v9.1.0  ·  hold empty home = this menu",11,FAINT);
   foot.setPadding(0,dp(12),0,dp(4));card.addView(foot);
   dlg.show();
   if(dlg.getWindow()!=null){dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -755,6 +802,17 @@ public class MainActivity extends Activity{
    choiceRow(card,"accent","tiny only — white is default","accentname",new String[]{"white","violet","pink"},
      v->sp.edit().putString("accentname",v).putInt("accent",
        v.equals("violet")?0xFF8B5CF6:v.equals("pink")?0xFFFF4FA3:W).apply());
+   sectionIn(card,"monet wallpaper coloring");
+   choiceRow(card,"monet mode","off · accent only · full (glass/clock/bg)","monetmode",
+     new String[]{"off","accent","full"},v->{sp.edit().putString("monetmode",v).apply();monetRefresh();});
+   choiceRow(card,"monet source","wallpaper colors · system dynamic","monetsource",
+     new String[]{"wallpaper","system"},v->{sp.edit().putString("monetsource",v).apply();monetRefresh();});
+   intRow(card,"monet intensity","percent blend toward wallpaper color","monetintensity",new int[]{25,50,75,100});
+   toggleRow(card,"monet tints glass","card borders + dock (full mode)","monet_glass",true);
+   toggleRow(card,"monet tints clock","clock text (full mode)","monet_clock",true);
+   toggleRow(card,"monet tints background","animated bg colors (full mode)","monet_bg",true);
+   navRow(card,"re-read wallpaper colors","detected "+monetHex()+" · tap to refresh + preview",()->{
+     monetRefresh();sleekToast("monet · "+monetHex());showHome();});
    toggleRow(card,"wallpaper visible","show system wallpaper behind home","wallpaper_visible",false);
    navRow(card,"wallpaper","black, gradients, system picker",()->showWallpapers());
    toggleRow(card,"floating dock","glass dock on home","dock",true);
@@ -779,13 +837,15 @@ public class MainActivity extends Activity{
    navRow(card,"toast presets",TOAST_PRESETS.length+" animated + calm, tap to preview",()->showToastPresets());
    toggleRow(card,"toast animation","off = calm fade only","toastanimated",true);
    intRow(card,"toast duration","ms","toastduration",new int[]{1400,2200,3200,4500});
-   navRow(card,"presets","14 full layouts",()->showPresets());
+   navRow(card,"presets",LAUNCHER_PRESETS.length+" full layouts",()->showPresets());
    navRow(card,"theme creator","live preview + 3 slots",()->showThemeCreator());
    navRow(card,"customize each element","size · position · color · font · opacity · shape · label · icon",()->showElements());
   }else if(tab.equals("home")){
-   choiceRow(card,"home style","normal 6×6 · minimal · mango · tiling · facets…","homestyle",
-     new String[]{"normal","minimal","mango","tiling","facets","frame","list","grid","terminal"},v->sp.edit().putString("homestyle",v).apply());
-   navRow(card,"presets","14 full layouts, never locked",()->showPresets());
+   choiceRow(card,"home style","minimal clock default · normal 6×6 · text · tiling · facets…","homestyle",
+     new String[]{"minimalclock","normal","minimal","mango","tiling","facets","frame","list","grid","terminal"},v->sp.edit().putString("homestyle",v).apply());
+   choiceRow(card,"clock alignment","left · center · right, any preset","clockalign",
+     new String[]{"left","center","right"},v->sp.edit().putString("clockalign",v).apply());
+   navRow(card,"presets",LAUNCHER_PRESETS.length+" full layouts, never locked",()->showPresets());
    intRow(card,"grid columns","normal layout","gridcols",new int[]{4,5,6,7});
    intRow(card,"grid rows","normal layout","gridrows",new int[]{4,5,6,7,8});
    intRow(card,"icon size","dp","iconsize",new int[]{34,40,46,54,62});
@@ -844,7 +904,7 @@ public class MainActivity extends Activity{
      SharedPreferences.Editor e=sp.edit();for(App a:apps)e.remove("hide_"+a.pkg);e.apply();
      sleekToast("unhidden");});
   }else if(tab.equals("themes")){
-   navRow(card,"presets","14 full layouts · Default Normal 6×6 · Minimal · Tiling…",()->showPresets());
+   navRow(card,"presets",LAUNCHER_PRESETS.length+" full layouts · Minimal Clock default · Tiling Glow · Text List…",()->showPresets());
    navRow(card,"theme creator","live preview · accent · background · grid · toast · 3 slots",()->showThemeCreator());
    navRow(card,"toast presets",TOAST_PRESETS.length+" presets, animated + calm",()->showToastPresets());
    choiceRow(card,"animated background","behind home, smooth loop","bgpreset",BG_PRESETS,
@@ -1045,7 +1105,7 @@ public class MainActivity extends Activity{
      }catch(Exception e){sleekToast("import failed");}});
    navRow(card,"report a bug","copies a report stub",()->{
      ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(
-       ClipData.newPlainText("sleek","Cali's Muse Bug Report: sleek launcher v9.0.0 — "));
+       ClipData.newPlainText("sleek","Cali's Muse Bug Report: sleeklauncher v9.1.0 — "));
      sleekToast("stub copied — paste it to muse");});
    navRow(card,"privacy","no internet · no trackers · on-device",()->
      sleekToast("no internet permission, nothing leaves the phone"));
@@ -1053,7 +1113,7 @@ public class MainActivity extends Activity{
      new AlertDialog.Builder(this).setTitle("start over?").setMessage("wipe all sleek settings?")
       .setPositiveButton("wipe",(d,w)->{sp.edit().clear().apply();applyCalm();showHome();})
       .setNegativeButton("cancel",null).show());
-   TextView ver=mono("sleek launcher minimal  v9.0.0",11,FAINT);ver.setPadding(0,dp(16),0,dp(6));card.addView(ver);
+   TextView ver=mono("sleeklauncher  v9.1.0",11,FAINT);ver.setPadding(0,dp(16),0,dp(6));card.addView(ver);
   }
   l.addView(card);setRoot(sv);}
  void applyCalm(){sp.edit().putBoolean("v7nuage",true).putBoolean("onboarded",true).putString("mode","nuage")
@@ -1137,13 +1197,17 @@ public class MainActivity extends Activity{
      Canvas cv=new Canvas(bm);Paint pt=new Paint();
      pt.setShader(new LinearGradient(0,0,0,1280,cols[idx][0],cols[idx][1],Shader.TileMode.CLAMP));
      cv.drawRect(0,0,720,1280,pt);WallpaperManager.getInstance(this).setBitmap(bm);
-     sp.edit().putBoolean("wallpaper_visible",idx!=0).apply();sleekToast(idx==0?"pure black":"wallpaper set + visible on home");showHome();}catch(Exception e){sleekToast("wallpaper failed");}});
+     monetRefresh();sp.edit().putBoolean("wallpaper_visible",idx!=0).apply();sleekToast(idx==0?"pure black":"wallpaper set + visible on home");showHome();}catch(Exception e){sleekToast("wallpaper failed");}});
    l.addView(r);l.addView(hair(LINE));}
   LinearLayout sys=row();sys.setPadding(0,dp(15),0,dp(15));
   sys.addView(serif("system picker",20,W),new LinearLayout.LayoutParams(0,-2,1f));sys.addView(mono("›",16,DIM));
   sys.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_SET_WALLPAPER));}
     catch(Exception e){sleekToast("no picker");}});
   l.addView(sys);l.addView(hair(LINE));
+  LinearLayout mon=row();mon.setPadding(0,dp(15),0,dp(15));
+  mon.addView(serif("monet coloring",20,W),new LinearLayout.LayoutParams(0,-2,1f));
+  mon.addView(mono(sp.getString("monetmode","off")+" · "+monetHex()+"  ›",12,DIM));
+  mon.setOnClickListener(v->showSettings("look"));l.addView(mon);l.addView(hair(LINE));
   TextView back=pill("←  back",false);back.setOnClickListener(v->showEdit());
   LinearLayout.LayoutParams bl=new LinearLayout.LayoutParams(-2,-2);bl.topMargin=dp(18);back.setLayoutParams(bl);l.addView(back);
   setRoot(l);}
@@ -1193,12 +1257,12 @@ public class MainActivity extends Activity{
    return true;}}
  public void onBackPressed(){if(!screen.equals("home"))showHome();}
  protected void onPause(){super.onPause();clockH.removeCallbacks(clockTick);}
- protected void onResume(){super.onResume();loadApps();if(screen.equals("home"))showHome();}
+ protected void onResume(){super.onResume();monetRefresh();loadApps();if(screen.equals("home"))showHome();}
  // ---------- v9: animated backgrounds ----------
  FrameLayout rootView;TextView toastView;Handler toastH=new Handler(Looper.getMainLooper());
  static final String[] BG_PRESETS={"aurora","wireframe","starfield","neon grid","waves","bubbles","matrix","sakura","scanline","off"};
  static final String[] TOAST_PRESETS={"sleek slide","fade","pop","bounce","drop","rise","zoom","flip","swing","glow pulse","shake","typewriter","marquee","neon outline","glass pill","minimal mono","gradient bar","corner chip","center stamp","bottom sheet","top banner","sparkle","elastic","plain"};
- static final String[] LAUNCHER_PRESETS={"Default Normal 6x6","Minimal Text","Sleek Glass","Tiling Glow","Mango Facets","Niagara Rail","Olauncher Text","Terminal","Neon Outline","Clean Teal","Aurora Clock","Phantom Violet","Frame Classic","Grid Glass"};
+ static final String[] LAUNCHER_PRESETS={"Minimal Clock","Tiling Glow","Text List","Default Normal 6x6","Minimal Text","Sleek Glass","Mango Facets","Niagara Rail","Olauncher Text","Terminal","Neon Outline","Clean Teal","Aurora Clock","Phantom Violet","Frame Classic","Grid Glass"};
  class AnimatedBgView extends View{Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);long t0=System.currentTimeMillis();
   AnimatedBgView(Context c){super(c);setClickable(false);}
   protected void onAttachedToWindow(){super.onAttachedToWindow();postInvalidateDelayed(33);}
@@ -1207,6 +1271,8 @@ public class MainActivity extends Activity{
    double t=(System.currentTimeMillis()-t0)/1000.0*speed;int w=getWidth(),h=getHeight();if(w==0)return;
    p.setStyle(Paint.Style.FILL);
    if(mode.equals("aurora")){int[] cols={0xFF6D28D9,0xFFFF4FA3,0xFF22D3EE,0xFFA855F7};
+    if(monetFull()&&sp.getBoolean("monet_bg",true))
+     for(int i=0;i<cols.length;i++)cols[i]=blend(cols[i],monetColor(),monetAmt()*(i%2==0?0.9f:0.55f));
     for(int i=0;i<4;i++){float x=(float)(w*(0.5+0.42*Math.sin(t*0.23+i*1.7)));
      float y=(float)(h*(0.22+0.16*Math.cos(t*0.19+i*2.1)));
      RadialGradient rg=new RadialGradient(x,y,w*0.55f,
@@ -1320,7 +1386,18 @@ public class MainActivity extends Activity{
   // sensible shared defaults; each preset overrides what defines it
   e.putBoolean("showclock",true).putBoolean("showdate",true).putBoolean("animations",true)
    .putBoolean("eink",false).putBoolean("retro",false);
-  if(name.equals("Default Normal 6x6"))e.putString("homestyle","normal").putInt("gridcols",6).putInt("gridrows",6)
+  if(name.equals("Minimal Clock"))e.putString("homestyle","minimalclock").putBoolean("dock",true)
+    .putBoolean("searchpill",true).putBoolean("glance",false).putBoolean("favicons",true)
+    .putBoolean("showlabels",true).putBoolean("scribble_home",false).putInt("iconsize",54)
+    .putInt("homecount",4).putString("clockalign","center").putString("datefmt","EEE, MMM d")
+    .putString("clockstyle","inline").putInt("clocksize",92).putString("bgpreset","aurora").putInt("bgintensity",55)
+    .putInt("accent",VIOLET).putString("accentname","violet");
+  else if(name.equals("Text List"))e.putString("homestyle","minimal").putBoolean("dock",false)
+    .putBoolean("searchpill",false).putBoolean("glance",false).putBoolean("favicons",false)
+    .putBoolean("scribble_home",true).putInt("homecount",6).putString("clockalign","left")
+    .putString("datefmt","EEE, MMM d").putString("clockstyle","inline").putInt("clocksize",56)
+    .putString("drawerstyle","list").putString("bgpreset","aurora").putInt("bgintensity",35);
+  else if(name.equals("Default Normal 6x6"))e.putString("homestyle","normal").putInt("gridcols",6).putInt("gridrows",6)
     .putBoolean("dock",true).putBoolean("searchpill",true).putBoolean("glance",false)
     .putBoolean("favicons",true).putBoolean("showlabels",true).putInt("iconsize",46)
     .putString("clockstyle","inline").putInt("clocksize",56).putString("bgpreset","aurora").putInt("bgintensity",40);
@@ -1361,10 +1438,11 @@ public class MainActivity extends Activity{
  void showPresets(){screen="presets";ScrollView sv=new ScrollView(this);
   LinearLayout l=col();l.setPadding(dp(22),dp(56),dp(22),dp(28));l.setBackgroundColor(bg());sv.addView(l);
   l.addView(serif("presets",32,W));
-  TextView sub=mono("full layouts, never locked · tweak anything after",11,DIM);
+  TextView sub=mono("full layouts, never locked · every preset fully customizable after · hold a preset to open theme creator",11,DIM);
   sub.setPadding(0,dp(8),0,dp(12));l.addView(sub);
-  String[] descs={"clock + 6×6 icons, normal home","text favorites, calm","violet glass tiles + dock",
-   "Hyprland windows + waybar stats","big clock, smart search, scribble","list + A–Z wave rail",
+  String[] descs={"DEFAULT · huge clock, aurora, favorites, search, dock","Hyprland windows + waybar stats",
+   "text favorites, scribble note, A–Z rail","clock + 6×6 icons, normal home","text favorites, calm",
+   "violet glass tiles + dock","big clock, smart search, scribble","list + A–Z wave rail",
    "text only, no clutter","zsh window, matrix rain","neon outline grid","teal clean 5×5",
    "stacked clock, aurora sky","AMOLED violet frame","original phone frame","glass grid + waves"};
   for(int i=0;i<LAUNCHER_PRESETS.length;i++){String name=LAUNCHER_PRESETS[i];
@@ -1374,7 +1452,8 @@ public class MainActivity extends Activity{
    r.addView(serif(name,20,on?PINK:W),new LinearLayout.LayoutParams(0,-2,1f));
    r.addView(mono(on?"active":"apply ›",11,on?PINK:DIM));card.addView(r);
    card.addView(mono(descs[i],11,FAINT));
-   card.setOnClickListener(v->{applyPreset(name);showHome();});l.addView(card);}
+   card.setOnClickListener(v->{applyPreset(name);showHome();});
+   card.setOnLongClickListener(v->{applyPreset(name);showThemeCreator();return true;});l.addView(card);}
   TextView back=pill("←  home",false);back.setOnClickListener(v->showHome());
   LinearLayout.LayoutParams bl=new LinearLayout.LayoutParams(-2,-2);bl.topMargin=dp(18);back.setLayoutParams(bl);l.addView(back);
   setRoot(sv);}
@@ -1385,11 +1464,11 @@ public class MainActivity extends Activity{
   r.setOnClickListener(v->menuDialog(title,opts,w->{cb.accept(opts[w]);showThemeCreator();}));
   card.addView(r);card.addView(hair(LINE));}
  String themeSnapshot(){StringBuilder sb=new StringBuilder();
-  String[] keys={"homestyle","drawerstyle","bgpreset","toastpreset","clockstyle","accentname","preset"};
+  String[] keys={"homestyle","drawerstyle","bgpreset","toastpreset","clockstyle","clockalign","datefmt","accentname","preset","monetmode","monetsource"};
   for(String k:keys)sb.append(k).append("=").append(sp.getString(k,"")).append("\n");
-  String[] ik={"gridcols","gridrows","iconsize","clocksize","textsize","rowpad","bgintensity","bgspeed","accent","frameradius","homecount"};
+  String[] ik={"gridcols","gridrows","iconsize","clocksize","textsize","rowpad","bgintensity","bgspeed","accent","frameradius","homecount","monetintensity"};
   for(String k:ik)sb.append(k).append("=").append(sp.getInt(k,0)).append("\n");
-  String[] bk={"dock","searchpill","glance","favicons","showlabels","pureblack","pinkdot","scribble_home","animations","lowercase"};
+  String[] bk={"dock","searchpill","glance","favicons","showlabels","pureblack","pinkdot","scribble_home","animations","lowercase","monet_glass","monet_clock","monet_bg"};
   for(String k:bk)sb.append(k).append("=").append(sp.getBoolean(k,false)).append("\n");
   return sb.toString();}
  void applyThemeSnapshot(String txt){SharedPreferences.Editor e=sp.edit();
@@ -1431,8 +1510,16 @@ public class MainActivity extends Activity{
   LinearLayout card=col();card.setBackground(glass(24));card.setPadding(dp(18),dp(6),dp(18),dp(10));
   LinearLayout.LayoutParams cl=new LinearLayout.LayoutParams(-1,-2);cl.topMargin=dp(16);card.setLayoutParams(cl);
   creatorRow(card,"home layout",sp.getString("homestyle","normal"),
-    new String[]{"normal","minimal","mango","tiling","facets","frame","list","grid","terminal"},
+    new String[]{"minimalclock","normal","minimal","mango","tiling","facets","frame","list","grid","terminal"},
     v->sp.edit().putString("homestyle",v).apply());
+  creatorRow(card,"clock alignment",sp.getString("clockalign","left"),new String[]{"left","center","right"},
+    v->sp.edit().putString("clockalign",v).apply());
+  creatorRow(card,"monet mode ("+monetHex()+")",sp.getString("monetmode","off"),new String[]{"off","accent","full"},
+    v->{sp.edit().putString("monetmode",v).apply();monetRefresh();});
+  creatorRow(card,"monet source",sp.getString("monetsource","wallpaper"),new String[]{"wallpaper","system"},
+    v->{sp.edit().putString("monetsource",v).apply();monetRefresh();});
+  creatorRow(card,"monet intensity",sp.getInt("monetintensity",75)+"%",new String[]{"25","50","75","100"},
+    v->sp.edit().putInt("monetintensity",Integer.parseInt(v)).apply());
   creatorRow(card,"animated background",sp.getString("bgpreset","aurora"),BG_PRESETS,
     v->sp.edit().putString("bgpreset",v).apply());
   creatorRow(card,"background intensity",sp.getInt("bgintensity",55)+"%",new String[]{"20","40","55","75","100"},
@@ -1522,6 +1609,29 @@ public class MainActivity extends Activity{
   TextView all=mono("swipe up  ·  all apps",11,FAINT);all.setGravity(Gravity.CENTER);
   all.setPadding(0,dp(12),0,dp(4));all.setOnClickListener(v->showDrawer());c.addView(all);
   return c;}
+ void alignClock(TextView t){String a=sp.getString("clockalign","left");
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);
+  if(a.equals("center")){lp.gravity=Gravity.CENTER_HORIZONTAL;t.setGravity(Gravity.CENTER);t.setPadding(0,0,0,0);}
+  else if(a.equals("right")){lp.gravity=Gravity.RIGHT;t.setGravity(Gravity.RIGHT);t.setPadding(0,0,dp(28),0);}
+  else t.setPadding(dp(28),0,0,0);
+  t.setLayoutParams(lp);}
+ View minimalClockHome(){LinearLayout c=col();c.setPadding(dp(6),dp(26),dp(6),0);
+  List<App> fl=favs();int n=Math.min(Math.max(3,Math.min(6,sp.getInt("homecount",4))),fl.size());
+  LinearLayout r=row();r.setGravity(Gravity.CENTER);
+  for(int i=0;i<n;i++){App a=fl.get(i);LinearLayout tile=col();tile.setGravity(Gravity.CENTER);
+   tile.setPadding(dp(2),dp(8),dp(2),dp(8));
+   ImageView iv=new ImageView(this);iv.setImageDrawable(a.icon);
+   int isz=sp.getInt("iconsize",54);
+   tile.addView(iv,new LinearLayout.LayoutParams(dp(isz),dp(isz)));
+   if(sp.getBoolean("showlabels",true)){TextView lb=mono(low(a),10,DIM);lb.setMaxLines(1);
+    lb.setEllipsize(TextUtils.TruncateAt.END);lb.setGravity(Gravity.CENTER);lb.setPadding(0,dp(6),0,0);tile.addView(lb);}
+   tile.setOnClickListener(v->launch(a));
+   tile.setOnLongClickListener(v->{customize(a);return true;});
+   r.addView(tile,new LinearLayout.LayoutParams(0,-2,1f));}
+  c.addView(r);
+  TextView all=mono("swipe up  ·  all apps",11,FAINT);all.setGravity(Gravity.CENTER);
+  all.setPadding(0,dp(16),0,dp(4));all.setOnClickListener(v->showDrawer());c.addView(all);
+  return c;}
  View minimalHome(){LinearLayout c=col();c.setPadding(dp(10),dp(18),dp(10),0);
   List<App> fl=favs();
   for(int i=0;i<Math.min(sp.getInt("homecount",8),fl.size());i++){App a=fl.get(i);
@@ -1551,8 +1661,9 @@ public class MainActivity extends Activity{
   c.addView(facet);return c;}
  View facetsHome(){LinearLayout c=col();c.addView(serif("choose a layout",26,W));
   c.addView(mono("this is how home will look · change anytime",11,DIM));
-  String[][] layouts={{"normal","Normal 6×6","clock + icons"},{"minimal","Minimal","text favorites"},
-   {"mango","Mango","big clock + scribble"},{"tiling","Tiling Glow","windows + stats"},
+  String[][] layouts={{"minimalclock","Minimal Clock","DEFAULT · huge clock + favorites"},{"normal","Normal 6×6","clock + icons"},
+   {"minimal","Text List","text favorites + scribble"},{"tiling","Tiling Glow","windows + stats"},
+   {"mango","Mango","big clock + scribble"},
    {"frame","Frame","phone-frame list"},{"grid","Grid Glass","glass tiles"},
    {"list","List","favorites list"},{"terminal","Terminal","zsh window"}};
   for(int i=0;i<layouts.length;i+=2){LinearLayout r=row();r.setPadding(0,dp(10),0,0);
